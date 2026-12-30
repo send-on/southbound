@@ -4,7 +4,7 @@ const nap = () => new Promise((r) => setTimeout(r, 0));
 export class Engine {
   constructor(canvas) {
     const r = (this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false })); r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = false; r.debug.checkShaderErrors = location.search.includes('debug');
-    this.q = chooseQuality(r.getContext()); this.gov = new Governor(this.q); this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(55, 1, 0.12, 40000); this.time = 0; this.day = new Daylight(); this.wind = new THREE.Vector2(9, 4);
+    this.q = chooseQuality(r.getContext()); this.gov = new Governor(this.q); this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(55, 1, 0.2, 40000); this.time = 0; this.day = new Daylight(); this.wind = new THREE.Vector2(9, 4);
   }
   async load(step) {
     const q = this.q, sc = this.scene; const pack = (this.pack = await loadPack('/world.pack', (p) => step(p * 0.6, 'Charting the peninsula'))); step(0.62, 'Raising mountains'); await nap();

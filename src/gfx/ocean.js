@@ -34,7 +34,7 @@ export class Ocean {
       in vec3 vP; in vec2 vG; in float vA; layout(location=0) out vec4 o; uniform sampler2D uS0,uS1,uS2,uRip,uRefl,uScene,uDepth; uniform vec2 uRes,uRipC; uniform float uRipS,uRipT,uUnder; uniform mat4 uPInv,uReflM; uniform vec4 uHole,uHoleS;
       vec3 wpos(vec2 uv,float z){ vec4 p=uPInv*vec4(vec3(uv,z)*2.-1.,1.); return (uViewInv*vec4(p.xyz/p.w,1.)).xyz; }
       void main(){ vec3 V=uCam-vP; float D=length(V); V/=D; vec2 g=vG; vec2 suv=gl_FragCoord.xy/uRes;
-        if(uHoleS.x>0.){ vec2 q=vP.xz-uHole.xy; vec2 L=vec2(dot(q,uHole.zw),dot(q,vec2(-uHole.w,uHole.z))); float b=uHoleS.y*(L.x>0.?sqrt(max(0.,1.-pow(L.x/uHoleS.x,2.2))):1.); if(abs(L.x)<uHoleS.x&&abs(L.y)<b&&wpos(suv,texture(uDepth,suv).r).y>-.5) discard; }
+        if(uHoleS.x>0.){ vec2 q=vP.xz-uHole.xy; vec2 L=vec2(dot(q,uHole.zw),dot(q,vec2(-uHole.w,uHole.z))); float b=uHoleS.y*(L.x>0.?sqrt(max(0.,1.-pow(L.x/uHoleS.x,2.2))):1.); if(abs(L.x)<uHoleS.x&&abs(L.y)<b&&wpos(suv,texture(uDepth,suv).r).y>vP.y-.14) discard; }
         vec4 a=texture(uS0,g/${TILES[0].toFixed(1)}), b=texture(uS1,g/${TILES[1].toFixed(1)}), c=texture(uS2,g/${TILES[2].toFixed(1)}); vec4 c2=texture(uS2,g.yx/5.13+.3);
         float gust=.55+.9*smoothstep(.35,.7,texture(uVol,vec3(g/1300.+uTime*.0011,.3).xzy).r); vec2 s=a.xy+b.xy+(c.xy+c2.yx*.55)*gust; s*=vA; float var=max(0.,a.z-dot(a.xy,a.xy))+max(0.,b.z-dot(b.xy,b.xy))+max(0.,c.z-dot(c.xy,c.xy))*gust*gust*1.3; var*=vA*vA;
         float foam=0.; vec2 ru=(g-uRipC)/uRipS+.5; if(all(greaterThan(ru,vec2(.002)))&&all(lessThan(ru,vec2(.998)))){ float e=uRipT; vec2 rs=vec2(texture(uRip,ru+vec2(e,0.)).r-texture(uRip,ru-vec2(e,0.)).r,texture(uRip,ru+vec2(0.,e)).r-texture(uRip,ru-vec2(0.,e)).r)/(2.*e*uRipS); s+=rs*1.2; foam=texture(uRip,ru).b; }
