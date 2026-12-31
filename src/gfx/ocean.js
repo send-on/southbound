@@ -53,7 +53,7 @@ export class Ocean {
         // sun glitter
         vec3 H=normalize(V+uSunDir); float nh=max(dot(N,H),0.), al=max(rough2*2.+.0006,.0012), dn=nh*nh*(al-1.)+1.; float Dg=al/(PI*dn*dn); float FH=.02+.98*pow(1.-max(dot(V,H),0.),5.); float gg=.25/max(.12,nv+.1); col+=min(uSunCol*sv*Dg*FH*gg*max(dot(N,uSunDir),0.)*1.4,vec3(60.));
         // foam and brash
-        float J=(texture(uS0,g/${TILES[0].toFixed(1)}).w+texture(uS1,g/${TILES[1].toFixed(1)}).w)*vA; float n1=texture(uVol,vec3(g/7.3,uTime*.02).xzy).g, n3=texture(uVol,vec3(g/2.1,uTime*.05).xzy).g; float pat=n1*.6+n3*.4; float fm=smoothstep(.62,.92,J*.9+pat*.38)*.8; float ff=saturate(foam*1.5); fm=max(fm,smoothstep(1.02-ff*.72,1.22-ff*.42,pat*.8+n1*.25+.04)*min(1.,ff*1.4)*.85); float shore=smoothstep(1.6,.1,deep+pat*.9)*step(path,60.)*.75; fm=max(fm,shore*step(z0,.99999)); vec3 fc=(uSunCol*max(uSunDir.y+.12,0.)*sv+uAmb*3.)*.26; col=mix(col,fc,saturate(fm)*.88);
+        float J=(texture(uS0,g/${TILES[0].toFixed(1)}).w+texture(uS1,g/${TILES[1].toFixed(1)}).w)*vA; float n1=texture(uVol,vec3(g/7.3,uTime*.02).xzy).g, n3=texture(uVol,vec3(g/2.1,uTime*.05).xzy).g; float pat=n1*.6+n3*.4; float fm=smoothstep(.62,.92,J*.9+pat*.38)*.8; float ff=saturate(foam*1.5); fm=max(fm,smoothstep(1.02-ff*.72,1.22-ff*.42,pat*.8+n1*.25+.04)*min(1.,ff*1.4)*.85); float shore=smoothstep(1.6,.1,deep+pat*.9)*step(path,60.)*.75; if(uHoleS.x>0.) shore*=smoothstep(2.4,4.5,length(vP.xz-uHole.xy)); fm=max(fm,shore*step(z0,.99999)); vec3 fc=(uSunCol*max(uSunDir.y+.12,0.)*sv+uAmb*3.)*.26; col=mix(col,fc,saturate(fm)*.88);
         o=vec4(col,1.); }` });
     this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.acc = 0; this.i = 0;
   }

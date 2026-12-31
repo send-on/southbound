@@ -39,6 +39,10 @@ Everything is procedural and original to this project: there are no downloaded m
 
 - `tools/` bakes the terrain (ridged noise, droplet erosion, frost slump) and sculpts the icebergs, animals and people as signed distance fields
 - `src/gfx/` is the renderer: atmospheric scattering, ray-marched clouds and aurora, a wave-spectrum ocean with planar reflections, refraction and interactive wakes, volumetric light shafts, bloom and film grading
+- Light: one low sun with two soft shadow maps (sharp near you, wide around the ship), contact shade from the depth buffer, edge light, and up to four practical lamps near the camera
+- Materials: `src/gfx/surface.js` paints eight small tileable surfaces in code (wood, brushed metal, cloth, welded plate, rubber, leather, marble, tread) with matching relief and polish; the hull and wet decks add a lacquer layer where the device can afford it
+- Feel: `src/world/extras.js` has the floating markers, ice chips, drifting ice crystals and the far mountain ranges
+- The heavier parts are switched by picture quality in `src/gfx/quality.js`, and a governor lowers resolution when frames get slow
 - `src/world/` holds the ship, ice, wildlife, landing site and daylight
 - `src/game/` holds the modes, controls, photography, sound and interface. The sound is synthesised live with Web Audio
 

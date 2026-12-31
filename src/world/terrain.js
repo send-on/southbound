@@ -7,16 +7,35 @@ export class Terrain {
     const nm = new Uint8Array(N * N * 4); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const k = y * N + x, a = (H[y * N + Math.min(N - 1, x + 1)] - H[y * N + Math.max(0, x - 1)]) / (2 * C), b = (H[Math.min(N - 1, y + 1) * N + x] - H[Math.max(0, y - 1) * N + x]) / (2 * C), l = 1 / Math.hypot(a, 1, b); nm[k * 4] = (-a * l * 0.5 + 0.5) * 255; nm[k * 4 + 1] = (-b * l * 0.5 + 0.5) * 255; nm[k * 4 + 2] = l * 255; nm[k * 4 + 3] = 255; }
     const T = (d) => { const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat, THREE.UnsignedByteType); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = q.aniso; t.needsUpdate = true; return t; };
     this.uni = { uNrm: { value: T(nm) }, uMask: { value: T(pack.mask) } };
-    this.mat = patch(new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0 }), { keyName: 'terrain', uniforms: this.uni, fragPars: 'uniform sampler2D uNrm,uMask; float gA,gR; vec3 gN,gE;',
-      albedo: `{ vec2 uv=vWPos.xz/uWorld+.5; vec4 nt=texture2D(uNrm,uv), mk=texture2D(uMask,uv); vec3 n; n.xz=nt.xy*2.-1.; n.y=nt.z; n=normalize(n); float D=length(vWPos-uCam); vec3 aw=pow(abs(n),vec3(4.)); aw/=aw.x+aw.y+aw.z;
+    this.mat = patch(new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0 }), { keyName: 'terrain', rim: 0.001, uniforms: this.uni, fragPars: 'uniform sampler2D uNrm,uMask; float gA,gR; vec3 gN,gE;',
+      albedo: `{ vec2 uv=vWPos.xz/uWorld+.5; vec4 nt=texture2D(uNrm,uv,.6), mk=texture2D(uMask,uv,1.); vec3 n; n.xz=nt.xy*2.-1.; n.y=nt.z; n=normalize(n); float D=length(vWPos-uCam);
+        // on a wall the map is stretched top to bottom, so read it softer there and let true 3D rock take over
+        float cliff=smoothstep(.30,.58,1.-n.y); vec4 ns=texture2D(uNrm,uv,3.); vec3 nb=normalize(vec3(ns.x*2.-1.,ns.z,ns.y*2.-1.)); n=normalize(mix(n,nb,cliff*.72)); mk=mix(mk,texture2D(uMask,uv,3.4),cliff);
+        vec3 aw=pow(abs(n),vec3(4.)); aw/=aw.x+aw.y+aw.z;
         #define TRI(s) (texture2D(uDetail,vWPos.zy*s)*aw.x+texture2D(uDetail,vWPos.xz*s)*aw.y+texture2D(uDetail,vWPos.xy*s)*aw.z)
-        vec4 d0=TRI(.0041), d1=TRI(.031), d2=TRI(.19); float nf=smoothstep(140.,20.,D);
-        float slope=1.-n.y; float br=(d0.b-.5)*.5+(d1.b-.5)*.34+(mk.g-.5)*-.55; float br2=(d2.b-.5)*smoothstep(500.,60.,D); float aspect=dot(n.xz,vec2(.6,-.5)); float rock=smoothstep(.36,.47,slope+br*.62+br2*.16+aspect*.05-smoothstep(200.,900.,vWPos.y)*.03); rock*=smoothstep(4.,14.,vWPos.y); float strata=texture2D(uDetail,vec2(vWPos.x*.0021+vWPos.z*.0017,vWPos.y*.0125+d0.b*.13+vWPos.x*.0016),2.2).b; vec4 d3=TRI(.083); float ledge=smoothstep(.50,.62,strata+(d1.b-.5)*.5); rock*=mix(1.,.12,ledge*smoothstep(.72,.42,slope));
+        vec4 d0=TRI(.0041), d1=TRI(.031), d2=TRI(.19), d3=TRI(.083);
+        #ifdef LOW
+        vec4 dm=mix(d0,d1,.4);
+        #else
+        vec4 dm=TRI(.0117);
+        #endif
+        float nf=smoothstep(140.,20.,D);
+        float slope=1.-n.y; float br=(d0.b-.5)*.5+(d1.b-.5)*.34+(mk.g-.5)*-.55*(1.-cliff*.8); float br2=(d2.b-.5)*smoothstep(500.,60.,D); float aspect=dot(n.xz,vec2(.6,-.5)); float rock=smoothstep(.36,.47,slope+br*.62+br2*.16+aspect*.05-smoothstep(200.,900.,vWPos.y)*.03); rock*=smoothstep(4.,14.,vWPos.y);
+        // dipping beds: broad bands, thin courses, and the snow that settles on each ledge
+        float dip=vWPos.y+vWPos.x*.16+vWPos.z*.10+(d0.b-.5)*20.+(dm.b-.5)*13.; float strata=texture2D(uDetail,vec2(vWPos.x*.0021+vWPos.z*.0017,dip*.0125),1.6).b; float course=texture2D(uDetail,vec2((vWPos.x+vWPos.z)*.004,dip*.051),1.).b; float ledge=smoothstep(.50,.62,strata+(d1.b-.5)*.5); float shelf=smoothstep(.52,.62,course*.40+dm.b*.34+d1.b*.26+(.60-slope)*.45); rock*=mix(1.,.12,ledge*smoothstep(.72,.42,slope)); rock*=1.-.86*shelf*smoothstep(.80,.50,slope)*smoothstep(2600.,900.,D+200.*d1.b);
         float bd=length((vWPos.xz-vec2(${BEACH.x.toFixed(1)},${BEACH.z.toFixed(1)}))); float peb=smoothstep(3.1,.9,vWPos.y+(d1.b-.5)*3.6)*smoothstep(330.,230.,bd);
-        float ice=mk.b*smoothstep(.24,.5,slope+(d1.b-.5)*.24); vec3 rc=mix(vec3(.030,.031,.036),vec3(.135,.125,.122),d1.b*.6+strata*.45); rc*=mix(1.,.62+.8*smoothstep(.3,.7,mix(d3.b,d2.b,.4*nf)),smoothstep(700.,90.,D)); rc=mix(rc,vec3(.17,.115,.085),smoothstep(.55,.75,d0.b)*.3); rc=mix(rc,vec3(.7,.76,.84),smoothstep(.56,.8,d1.b*.5+n.y*.55+br2*.4)*.55); vec3 sc=mix(vec3(.80,.86,.93),vec3(.93,.95,.97),smoothstep(.35,.65,d0.b)); vec3 ic=mix(vec3(.17,.46,.63),vec3(.60,.79,.88),smoothstep(.25,.75,d1.b*.75+strata*.4)); 
+        float ice=mk.b*smoothstep(.24,.5,slope+(d1.b-.5)*.24); vec3 rc=mix(vec3(.030,.031,.036),vec3(.135,.125,.122),d1.b*.6+strata*.45); rc*=.62+.76*course; rc*=.66+.72*smoothstep(.3,.7,dm.b); rc*=mix(1.,.62+.8*smoothstep(.3,.7,mix(d3.b,d2.b,.4*nf)),smoothstep(700.,90.,D)); 
+        #ifndef LOW
+        float gully=smoothstep(.60,.72,texture2D(uDetail,vec2((aw.x>aw.z?vWPos.z:vWPos.x)*.011+dm.r*.12,vWPos.y*.0016)).b); rc*=1.-.45*gully*cliff;
+        #endif
+         rc=mix(rc,vec3(.17,.115,.085),smoothstep(.55,.75,d0.b)*.3); rc=mix(rc,vec3(.7,.76,.84),smoothstep(.56,.8,d1.b*.5+n.y*.55+br2*.4)*.55); vec3 sc=mix(vec3(.80,.86,.93),vec3(.93,.95,.97),smoothstep(.35,.65,d0.b)); vec3 ic=mix(vec3(.17,.46,.63),vec3(.60,.79,.88),smoothstep(.25,.75,d1.b*.75+strata*.4)); 
         vec3 c=mix(sc,ic,ice); c=mix(c,rc,rock*(1.-ice)); vec3 pc=mix(vec3(.09,.085,.085),vec3(.24,.22,.21),smoothstep(.3,.7,d2.b)); pc*=mix(.55,1.,smoothstep(.1,1.2,vWPos.y)); c=mix(c,pc,peb); rock=max(rock,peb); diffuseColor.rgb=c;
-        vec3 dn=vec3(0.); vec2 a0=(d0.rg-.5), a1=(d1.rg-.5), a2=(d2.rg-.5); float kk=mix(.34,2.1,max(rock,ice*.6)); vec3 tx=normalize(cross(n,vec3(0.,0.,1.))), tz=cross(tx,n); vec2 g=a0*1.0*kk+a1*.9*kk*smoothstep(2500.,300.,D)+a2*nf*(.3+rock*.8)+(d3.rg-.5)*rock*1.3*smoothstep(600.,80.,D); gN=normalize(n+tx*g.x+tz*g.y);
-        gA=mk.r*mk.r; gR=mix(mix(.78,.93,rock),.38,ice*.8); float back=pow(saturate(dot(normalize(vWPos-uCam),uSunDir)),4.); gE=ic*ice*(uAmb*.16+uSunCol*.10*gSun*(.4+back))*vec3(.35,.75,1.);
+        vec3 dn=vec3(0.); vec2 a0=(d0.rg-.5), a1=(d1.rg-.5), a2=(d2.rg-.5); float kk=mix(.34,2.1,max(rock,ice*.6)); vec3 tx=normalize(cross(n,vec3(0.,0.,1.))), tz=cross(tx,n); vec2 g=a0*1.0*kk+(dm.rg-.5)*rock*2.3+a1*(.9+rock*.5)*kk*smoothstep(3200.,400.,D)+a2*nf*(.3+rock*.8)+(d3.rg-.5)*rock*1.5*smoothstep(900.,80.,D); g.y+=(course-.5)*rock*1.5;  gN=normalize(n+tx*g.x+tz*g.y);
+        gA=mk.r*mk.r*mix(1.,.72+.5*dm.b,rock); gR=mix(mix(.78,.93,rock),.38,ice*.8); float back=pow(saturate(dot(normalize(vWPos-uCam),uSunDir)),4.); gE=ic*ice*(uAmb*.16+uSunCol*.10*gSun*(.4+back))*vec3(.35,.75,1.);
+        
+        #ifndef LOW
+        { vec2 w=texture2D(uDetail,vWPos.xz*.055).rg-.5; float rp=sin(dot(vWPos.xz,vec2(1.3,2.3))+(d1.r-.5)*26.+w.x*17.+w.y*9.)*smoothstep(.40,.62,texture2D(uDetail,vWPos.xz*.013).b); gN=normalize(gN+vec3(.52,0.,.85)*rp*.075*smoothstep(48.,10.,D)*(1.-rock)*smoothstep(.2,.05,slope)); }
+        #endif
         float sp=h12(floor(vWPos.xz*22.)); vec3 hv=normalize(uSunDir-normalize(vWPos-uCam)); float gl=step(.985,sp)*pow(saturate(dot(normalize(gN+(vec3(h12(floor(vWPos.xz*22.)+3.),.5,h12(floor(vWPos.xz*22.)+7.))-.5)*1.1),hv)),90.)*smoothstep(60.,6.,D)*(1.-rock); gE+=uSunCol*gl*gSun*6.; }`,
       normal: 'normal=normalize((viewMatrix*vec4(gN,0.)).xyz);', rough: 'roughnessFactor=gR;', emissive: 'totalEmissiveRadiance+=gE;', ao: 'reflectedLight.indirectDiffuse*=mix(.35,1.,gA); reflectedLight.indirectSpecular*=gA; reflectedLight.indirectDiffuse+=diffuseColor.rgb*uSunCol*(1.-gA)*.018;' });
     this.group = new THREE.Group(); this.build(q.terrainErr, q.terrainTiles);
