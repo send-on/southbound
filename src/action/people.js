@@ -1,5 +1,5 @@
 // Everyone aboard, posed from scratch every frame: two-bone reach for arms and legs, a springy spine, and a skin shader that reads the bones from a small texture.
-import * as THREE from 'three'; import { creature, herd } from '../world/life.js';
+import * as THREE from 'three'; import { creature, herd } from '../world/life.js'; import { POSE as N, advance } from './body.js';
 const { sin, cos, abs, min, max, hypot, atan2, sqrt, PI } = Math, clamp = (x, a = 0, b = 1) => min(b, max(a, x)), mix = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const NB = 15, MAXP = 44, TAU = PI * 2;
 // ───────── skeleton at rest: [from, to, reach, neighbours]
@@ -25,7 +25,7 @@ const bend = (o, S, T, a, b, px, py, pz) => { let x = T[0] - S[0], y = T[1] - S[
 const UA = hypot(0.18, 0.22), FA = hypot(0.14, 0.18, 0.01), TH = hypot(0.025, 0.39, 0.012), SH = hypot(0.015, 0.34, 0.022);
 
 // ───────── poses. [0]hip drop [1]hip x [2]hip z [3]hip yaw [4]hip roll [5]hip pitch [6]spine pitch [7]spine yaw [8]spine roll [9]head yaw [10]head pitch [11-13]right hand [14-16]left hand [17-20]right foot x,y,z,pitch [21-24]left foot [25]right elbow out [26]left elbow out [27]gun pitch [28]gun yaw
-const N = 29, P0 = new Float32Array(N), Q = new Float32Array(N), REST = Float32Array.of(-0.01, 0, 0, 0, 0, 0, 0.02, 0, 0, 0, 0, -0.3, 0.84, 0.05, 0.3, 0.84, 0.05, -0.125, 0.1, -0.01, 0, 0.125, 0.1, -0.01, 0, 0.35, 0.35, 0.9, 0);
+const P0 = new Float32Array(N), Q = new Float32Array(N), REST = Float32Array.of(-0.01, 0, 0, 0, 0, 0, 0.02, 0, 0, 0, 0, -0.3, 0.84, 0.05, 0.3, 0.84, 0.05, -0.125, 0.1, -0.01, 0, 0.125, 0.1, -0.01, 0, 0.35, 0.35, 0.9, 0);
 const lay = (o, q, w, from = 0, to = N) => { if (w <= 0) return; for (let i = from; i < to; i++) o[i] += (q[i] - o[i]) * w; };
 const set = (o, i, ...v) => { for (let k = 0; k < v.length; k++) o[i + k] = v[k]; };
 /** legs, hips and swinging arms from how fast and which way someone is moving */
@@ -68,10 +68,7 @@ const STATIC = {
 };
 const TINTS = { parka: [[0.81, 2.1, 2.6], [0.24, 3.8, 7.3], [0.8, 6.3, 3.1], [0.2, 5.3, 6.6], [0.93, 5.2, 2.6], [0.38, 4.4, 6]], tux: [[0.1, 1.2, 1.6], [0.14, 1.9, 5.2], [0.42, 1.3, 2.6], [1.05, 10.6, 12.6], [0.16, 3.4, 3.4]], gown: [[1, 1, 1], [0.1, 5.6, 5.2], [0.14, 1.4, 5], [1, 6.6, 2], [0.72, 2.2, 8.4], [0.12, 1.2, 1.6]], guard: [[0.12, 1.5, 2.6]] };
 
-export class Person {
-  constructor(o = {}) { Object.assign(this, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, fit: 'parka', tint: 0, seed: Math.random() * 100, phase: 0, gv: 0, gf: 1, gs: 0, aim: 0, aimTo: 0, ap: 0, guard: 0, guardTo: 0, su: 1, sk: 0, sd: 0.4, rec: 0, rel: 0, wt: null, hurt: 0, hx: 0, hz: 1, down: 0, dt: 0, dx: 0, dz: 1, act: null, aw: 0, alert: false, hide: false, crouch: 0, land: 0, scale: 1, skin: 1 }, o); this.fall = 0; this.fv = 0; this.pose = new Float32Array(N); this.hand = [0, 0, 0]; this.gdir = [0, 0, 1]; this.headAt = [0, 1.65, 0]; }
-  strike(k, d) { this.sk = k; this.sd = d; this.su = 0; }
-}
+export { Person } from './body.js';
 export class People {
   constructor(pack, parent, lite) {
     this.n = MAXP; const B = (this.B = new Float32Array(NB * 3 * MAXP * 4)), tx = (this.tx = new THREE.DataTexture(B, NB * 3, MAXP, THREE.RGBAFormat, THREE.FloatType)); tx.minFilter = tx.magFilter = THREE.NearestFilter; tx.generateMipmaps = false; tx.needsUpdate = true; this.lite = lite;
@@ -97,12 +94,7 @@ export class People {
     }
     for (const k in m) { const I = m[k]; I.visible = I.count > 0; if (I.count) { for (const a of [I.instanceMatrix, I.A, I.T]) { a.clearUpdateRanges(); a.addUpdateRange(0, I.count * a.itemSize); a.needsUpdate = true; } } } this.spots.count = sp; this.spots.visible = sp > 0; if (sp) this.spots.instanceMatrix.needsUpdate = true; this.tx.needsUpdate = true;
   }
-  /** eases every running motion along */
-  advance(p, dt) {
-    const v = hypot(p.vx, p.vz), fx = cos(p.yaw), fz = -sin(p.yaw); p.gv = damp(p.gv, p.ground === false || p.act ? (p.act === 'run' ? 3.2 : 0) : v, 12, dt); if (v > 0.15) { p.gf = damp(p.gf, (p.vx * fx + p.vz * fz) / v, 10, dt); p.gs = damp(p.gs, (p.vx * fz - p.vz * fx) / v, 10, dt); } if (p.act === 'run') p.gf = 1;
-    const run = ss(2.6, 4.4, p.gv); p.phase += dt * (p.act === 'swim' ? 6 : (p.gv * PI) / max(0.42, mix(0.62, 1.15, run)) * 0.5 * 2 * 0.52); p.aim = damp(p.aim, p.aimTo, 14, dt); p.guard = damp(p.guard, p.guardTo, 9, dt); p.su = min(1, p.su + dt / p.sd); p.rec = max(0, p.rec - dt * (p.wt?.settle || 7)); if (p.rel > 0) p.rel = max(0, p.rel - dt / (p.relT || 1.4)); p.hurt = max(0, p.hurt - dt * 3.2); p.aw = damp(p.aw, p.act ? 1 : 0, 9, dt); if (p.act) p.la = p.act; p.land = max(0, p.land - dt * 3.5);
-    if (p.down) { p.fv += dt * 13; p.fall = min(1.52, p.fall + p.fv * dt); if (p.fall >= 1.52 && p.fv > 1.5) { p.fv *= -0.22; } p.lie = ss(0.4, 1.5, p.fall) * 0.17; } else if (p.fall > 0) { p.fv = 0; p.fall = damp(p.fall, 0, 5, dt); if (p.fall < 0.01) p.fall = 0; p.lie = p.fall * 0.11; } else p.lie = 0;
-  }
+  advance(p, dt) { advance(p, dt); }
   solve(p, time) {
     const o = p.pose; gait(o, p, time); if (p.aw > 0.01 && STATIC[p.la]) { Q.set(o); const s = Q.slice(); STATIC[p.la](s, p, time); lay(o, s, p.aw); } if (p.aw < 0.6 || p.la === 'air') carry(o, p, time); strike(o, p);
     if (p.crouch > 0) { o[0] -= 0.3 * p.crouch; o[6] += 0.3 * p.crouch; o[10] -= 0.25 * p.crouch; } if (p.land > 0) { const k = sin(p.land * PI); o[0] -= 0.16 * k; o[6] += 0.18 * k; }

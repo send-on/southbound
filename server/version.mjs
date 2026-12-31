@@ -1,0 +1,4 @@
+// One short code for the rules of the fight and the shape of the ship. A phone and the match server only play together when theirs match.
+import { createHash } from 'node:crypto'; import { readFileSync } from 'node:fs'; import { dirname, join } from 'node:path'; import { fileURLToPath } from 'node:url';
+const root = join(dirname(fileURLToPath(import.meta.url)), '..'), files = ['action/sim', 'action/chance', 'action/twists', 'action/wild', 'action/body', 'action/arms', 'action/areas', 'action/world', 'action/inside', 'world/plan', 'world/form', 'net/wire', 'net/rules'].map((f) => `src/${f}.js`);
+export function simVersion() { const h = createHash('sha256'); for (const f of files) h.update(f + '\0' + readFileSync(join(root, f), 'utf8').replace(/\r\n/g, '\n') + '\0'); return h.digest('hex').slice(0, 10); }

@@ -8,5 +8,5 @@ const canvas = document.getElementById('c'), root = document.getElementById('ui'
   try { await g.load(); } catch (e) { return fail(e); }
   if (!location.search.includes('still')) g.run(); window.ready = true; settled();
   // a tab left open for days: look for a newer version when it comes back, but only on the start screen
-  const back = () => { if (document.visibilityState === 'visible') checkVersion(() => g.mode === 'title' && document.activeElement?.tagName !== 'INPUT'); }; document.addEventListener('visibilitychange', back); addEventListener('pageshow', (e) => { if (e.persisted) back(); });
+  const back = () => { if (document.visibilityState === 'visible') checkVersion(() => g.mode === 'title' && !g.online.in && document.activeElement?.tagName !== 'INPUT'); }; document.addEventListener('visibilitychange', back); addEventListener('pageshow', (e) => { if (e.persisted) back(); });
 })();

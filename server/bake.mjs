@@ -1,0 +1,7 @@
+// Boils the furnished ship down to the plain list of solids and places the match server needs, so the server never loads a 3D library.
+import { mkdirSync, writeFileSync } from 'node:fs'; import { dirname, join } from 'node:path'; import { fileURLToPath } from 'node:url'; import { simVersion } from './version.mjs';
+const { S } = await import('../src/world/build.js'), { fitInside } = await import('../src/action/inside.js'), here = dirname(fileURLToPath(import.meta.url));
+const plain = S([0.5, 0.5, 0.5]), nil = { add() {} }, I = fitInside({ P: new Proxy({}, { get: () => plain }), mat: null, gm: null, group: nil, glass: nil }), r = (v) => Math.round(v * 1e4) / 1e4;
+// box: [0, x0, x1, y0, y1, z0, z1, m], post: [1, x, z, r, y0, y1, m], thin wall: [2, ax, az, bx, bz, y0, y1, m]
+const solids = I.W.s.map((s) => (s.k === 0 ? [0, s.x0, s.x1, s.y0, s.y1, s.z0, s.z1, s.m] : s.k === 1 ? [1, s.x, s.z, s.r, s.y0, s.y1, s.m] : [2, s.ax, s.az, s.ax + s.dx * s.l, s.az + s.dz * s.l, s.y0, s.y1, s.m]).map(r));
+mkdirSync(join(here, 'gen'), { recursive: true }); const text = `export const VERSION = ${JSON.stringify(simVersion())};\nexport const SHIP = ${JSON.stringify({ solids, loot: I.loot.map((l) => l.map(r)) })};\n`; writeFileSync(join(here, 'gen/ship.js'), text); console.log('baked', solids.length, 'solids,', I.loot.length, 'loot spots,', (text.length / 1024).toFixed(0), 'KB, version', simVersion());

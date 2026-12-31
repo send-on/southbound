@@ -2,9 +2,13 @@
 
 A last-one-standing battle royale, and a free-roam cruise, aboard the (fictional) expedition yacht *Solenne* in Antarctica. It runs in the browser on computers and phones.
 
-## Two ways to play
+## Ways to play
 
 **Battle royale.** Parachute onto the ship with 19 computer-controlled rivals, find weapons, and outlast everyone while a whiteout closes in five stages. A match takes about four minutes. Supply crates come down by parachute, gold arrows lead to safety, rope nets get you out of the sea, and rivals start gentle and toughen up as you win.
+
+**With friends.** Press Play with friends, send the link, and up to six people drop onto the same ship, against each other or on the same side. Computer rivals take the other places, and one fills in for anybody who drops out.
+
+**Every match has one surprise**, such as an iceberg that tilts the ship, a blackout, or the casino safe standing open. The first time you are knocked out early you wake in the medical bay with a flare gun and twenty seconds to get back in.
 
 **Free roam.** Walk every deck, from the casino, nightclub and restaurant to the cabins, spa and marina. Start a fight and guests run, hide or hit back, and security comes after you. The cruise is still there too: take the helm, drive a Zodiac to the penguin beach, do the polar plunge, photograph wildlife. The purser has odd jobs that pay.
 
@@ -49,6 +53,16 @@ Everything is procedural and original to this project: there are no downloaded m
 - `src/game/` holds the modes, controls, photography, sound and interface. The sound is synthesised live with Web Audio
 
 Built with [three.js](https://threejs.org) (MIT). Typefaces: Marcellus and Jost (SIL Open Font License 1.1).
+
+## Playing online
+
+The match runs on a small server, one room per match, on Cloudflare (`server/`, `wrangler.jsonc`). It plays the same `src/action/sim.js` as solo play, so the rules only live in one place. Playing alone never needs it.
+
+- Each phone moves its own player at once and says what it hit; the server runs the rivals, damage, loot, storm and surprises, and sends small updates fifteen times a second (`src/net/`).
+- Every push to `main` puts both halves live: Vercel builds the game, Cloudflare builds the server. They play together only when `server/version.mjs` gives the same code for both. If one half is a minute behind, the game reloads itself once and otherwise says so.
+- Keep `sim.js`, `body.js`, `arms.js`, `wild.js`, `areas.js`, `chance.js`, `twists.js` and `world.js` in `src/action/` free of drawing and page code, because the server runs them. `node server/bake.mjs` writes down the shape of the ship for it.
+- `npm run test:online` plays a whole match with pretend phones on a slow line. Its options are people, lag, jitter, `solo` or `team`, drop-outs and a seed.
+- Free plan, per day for the whole account: about 28 room-hours, and 100,000 requests at twenty messages each. A phone sends about eleven messages a second, so four friends get about 12 hours of play a day and six about 8. Rooms close by themselves when empty.
 
 ## Old copies in browsers
 

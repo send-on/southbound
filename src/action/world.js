@@ -69,6 +69,8 @@ export class Nav {
     const comp = new Int32Array(N.length).fill(-1); let best = 0, bc = 0, c = 0; for (let i = 0; i < N.length; i++) { if (comp[i] >= 0) continue; const q = [i]; comp[i] = c; let n = 0; while (q.length) { const a = q.pop(); n++; for (let e = 0; e < N[a].e.length; e += 2) if (comp[N[a].e[e]] < 0) { comp[N[a].e[e]] = c; q.push(N[a].e[e]); } } if (n > best) { best = n; bc = c; } c++; } this.main = comp; this.mc = bc; this.size = best; this.comps = c;
     this.g = new Float32Array(N.length); this.from = new Int32Array(N.length); this.st = new Int32Array(N.length); this.done = new Uint8Array(N.length); this.run = 0; this.jobs = []; this.W = W;
   }
+  /** the same map for another match, with its own queue and workings */
+  fork() { const o = Object.create(this), n = this.n.length; o.g = new Float32Array(n); o.from = new Int32Array(n); o.st = new Int32Array(n); o.done = new Uint8Array(n); o.run = 0; o.jobs = []; return o; }
   /** nearest reachable node to a place */
   at(x, y, z) { const i0 = Math.round((x - OX) / C), k0 = Math.round((z - OZ) / C); let b = -1, bd = 1e9; for (let R = 0; R < 6 && b < 0; R++) for (let k = k0 - R; k <= k0 + R; k++) for (let i = i0 - R; i <= i0 + R; i++) { if (i < 0 || k < 0 || i >= GX || k >= GZ || (Math.abs(i - i0) < R && Math.abs(k - k0) < R)) continue; for (const n of this.col[k * GX + i]) { if (this.main[n] !== this.mc) continue; const N = this.n[n], d = Math.hypot(N.x - x, N.z - z) + Math.abs(N.y - y) * 3; if (Math.abs(N.y - y) < 1.4 && d < bd) { bd = d; b = n; } } } return b; }
   any(rnd = Math.random) { for (;;) { const i = (rnd() * this.n.length) | 0; if (this.main[i] === this.mc) return this.n[i]; } }

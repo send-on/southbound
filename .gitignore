@@ -2,3 +2,5 @@ node_modules
 dist
 .bake
 .vercel
+server/gen
+.wrangler

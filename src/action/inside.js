@@ -1,23 +1,14 @@
 // Everything between the outer walls that used to be a painted window: atrium, casino, nightclub, restaurant, galley, cabins, spa, expedition base.
 // Each piece of furniture is modelled and made solid in the same breath, so what you see is what you bump into and hide behind.
-import * as THREE from 'three'; import { Build, S, blocks } from '../world/build.js'; import { World, MOVE, SHOT, TOP, inPoly, bounds } from './world.js';
+import * as THREE from 'three'; import { Build, S, blocks } from '../world/build.js'; import { World, MOVE, SHOT, TOP } from './world.js'; import { floors } from './areas.js';
 import { FLOOR, LEVELS, HOLES, STAIRS, CABINS, VOID, fineWall, doorAt, deckEdge, loungeWall, loungeOpen, bridgeFront, deckHalf, hullAt, foot } from '../world/plan.js'; import { railRuns, WALK } from '../world/ship.js'; import { sheer } from '../world/form.js'; import { SAFE } from './twists.js';
 const M4 = THREE.Matrix4, TAU = Math.PI * 2, RAIL = MOVE, { A, B: BB, C: CC, D: DD } = FLOOR, BOW = 7.77, SEA = 1.32, ROOF = 19.34;
-export const AREAS = [ // name, floor, x0, x1, z0, z1, indoors
-  ['The Krill Room', A, -42.6, -15, -8.1, 8.1, 1], ['The galley', A, -26, -15, 2.6, 8.1, 1], ['Grand atrium', A, -15, 8, -8.1, 8.1, 1], ['Lucky Penguin Casino', A, 8, 25.5, -8.1, 8.1, 1], ['Club Aurora', A, 25.5, 36.8, -8.1, 8.1, 1], ['Stern terrace', A, -60, -42.6, -10, 10, 0], ['Foredeck', BOW, 40, 66, -10, 10, 0], ['Promenade', A, -47, 41, -10, 10, 0],
-  ['Atrium gallery', BB, -9.9, 4.15, -8.1, 8.1, 1], ['Your suite', BB, 4.15, 12.65, 2.45, 7.75, 1], ['The library', BB, 27.9, 34, -8, 8, 1], ['Deck 5 gallery', BB, -37.1, 28, -2.45, 2.45, 1], ['Guest cabins', BB, -35.1, 27.9, -8.1, 8.1, 1], ['Deck 5 balconies', BB, -41, 38, -10, 10, 0],
-  ['Spa and gym', CC, -30.6, -12, -8.1, 8.1, 1], ['Upper atrium', CC, -12, 4, -8.1, 8.1, 1], ['Expedition base', CC, 4, 21.5, -8.1, 8.1, 1], ['The bridge', CC, 21.5, 34, -9.9, 9.9, 1], ['Deck 6 walkway', CC, -35, 22, -10, 10, 0],
-  ['Horizon Lounge', DD, 2, 27.4, -7.4, 7.4, 1], ['Sun deck', DD, -33, 2, -9.3, 9.3, 0], ['Forward lookout', DD, 2, 31, -9.3, 9.3, 0], ['Lounge roof', ROOF, -1, 30, -9, 9, 0], ['The marina', SEA, -67, -59, -8, 8, 0],
-];
-export function areaOf(x, y, z) { for (const a of AREAS) if (Math.abs(y - a[1]) < 1.6 && x > a[2] && x < a[3] && z > a[4] && z < a[5]) return a; return null; }
+export { AREAS, areaOf } from './areas.js';
 
 /** walls, rails, floors and furniture that were already there */
 function shell(W) {
   const hb = (x) => deckHalf(x) - 0.12, edge = Object.fromEntries(LEVELS.map((L) => [L.id, deckEdge(L)]));
-  const holes = (id) => HOLES[id] || [], inh = (id, x, z) => holes(id).some(([a, b, c, d]) => x > a && x < b && z > c && z < d);
-  W.floor((x, z) => Math.abs(z) < deckHalf(x), A, [-60, 40.4, -10, 10]); W.floor((x, z) => Math.abs(z) < hullAt(x, 7.75) - 0.3, BOW, [40.4, 65, -10, 10], 0.5);
-  for (const id of ['B', 'C', 'D']) { const f = inPoly(edge[id]); W.floor((x, z) => f(x, z) && !inh(id, x, z), FLOOR[id], bounds(edge[id])); }
-  { const R = foot(-0.5, 29.6, 8.5, 12, 2.3, 1.2); W.floor(inPoly(R), ROOF, bounds(R), 0.34, 0); } W.floor(null, SEA, [-66.8, -59.6, -8, 8], 0.5); W.floor((x, z) => Math.abs(z) < 9.8, CC + 2.68, [30.5, 33.8, -9.8, 9.8], 0.26, 0);
+  floors(W);
   for (const L of LEVELS.slice(0, 3)) { const w = fineWall(L), y = FLOOR[L.id]; for (let i = 0; i < w.length - 1; i++) { const a = w[i], b = w[i + 1], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2; if (doorAt(L.id, mx, mz)) { W.seg(...a, ...b, y + 2.24, y + 2.8, SHOT); continue; } if (L.id === 'B' && mz > 0 && mx > 4.1 && mx < 12.7) continue; W.seg(...a, ...b, y - 0.2, y + 2.8); } }
   for (const id of ['B', 'C']) { const F = edge[id]; for (const r of railRuns(id, [...F, F[0]])) W.path(r, FLOOR[id], FLOOR[id] + 1.05, RAIL); } { const F = edge.D; W.path([...F, F[0]].map(([x, z]) => [x, z * 0.992]), DD, DD + 1.06, RAIL); }
   for (const s of [-1, 1]) { const p = []; for (let x = -59.7; x <= 37; x += 3) p.push([x, s * hb(x)]); p.push([39.5, s * hb(39.5)]); W.path(p, A, A + 1.02, RAIL); const q = []; for (let x = 39.5; x <= 64.4; x += 1.6) q.push([x, s * Math.max(0.05, hullAt(x, 7.9) - 0.34)]); for (let i = 0; i < q.length - 1; i++) W.seg(...q[i], ...q[i + 1], A, Math.max(BOW + 0.95, sheer(q[i][0]) + 0.35), sheer(q[i][0]) > 8.4 ? MOVE | SHOT : MOVE); W.seg(-59.7, s * 8, -59.7, s * hb(-59.7), A, A + 1.02, RAIL); }
@@ -58,14 +49,14 @@ export function fitInside(ship) {
     const n = Math.round((s.y1 - s.y0) / 0.185), dx = (s.x1 - s.x0) / n, dy = (s.y1 - s.y0) / n, zm = (s.z0 + s.z1) / 2, w = s.z1 - s.z0; B = lv.X; const keep = B.occ; B.occ = s.out ? 1 : 0.45; const tread = s.out ? TEAK : s.grand ? S([0.2, 0.017, 0.03], 0.95, 0, 0, 4) : BLUEC, riser = s.out ? WHITE : MARBLE;
     for (let i = 0; i < n; i++) { const x = s.x0 + dx * (i + 0.5), y = s.y0 + dy * (i + 1); B.box(x, y - 0.03, zm, Math.abs(dx) + 0.05, 0.06, w - (s.grand ? 0.3 : 0.04), tread); B.box(s.x0 + dx * i + Math.sign(dx) * 0.03, y - dy / 2 - 0.02, zm, 0.03, dy, w, riser); if (s.grand) { for (const q of [-1, 1]) B.box(x, y - 0.035, zm + q * (w / 2 - 0.08), Math.abs(dx) + 0.05, 0.07, 0.16, MARBLE); B.box(s.x0 + dx * i, y - 0.012, zm, 0.03, 0.02, w - 0.3, GOLD); } else B.box(s.x0 + dx * i - Math.sign(dx) * 0.0, y - 0.01, zm, 0.035, 0.022, w - 0.06, s.out ? CHAR : GOLD); }
     const len = Math.hypot(s.x1 - s.x0, s.y1 - s.y0), an = Math.atan2(s.y1 - s.y0, s.x1 - s.x0); for (const z of [s.z0, s.z1]) { B.box((s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2 - 0.12, z, len, 0.34, 0.06, s.out ? WHITE : S([0.7, 0.68, 0.64], 0.3), 0, an); B.tube([[s.x0, s.y0 + 1.0, z], [s.x1, s.y1 + 1.0, z]], 0.032, s.out ? STEEL : GOLD, 8); for (let i = 0; i <= 6; i++) { const t = i / 6; B.cyl(s.x0 + (s.x1 - s.x0) * t, s.y0 + (s.y1 - s.y0) * t + 0.5, z, 0.018, 0.018, 1.0, s.out ? STEEL : GOLD, 6); } const g = new THREE.BufferGeometry(), a = [s.x0, s.y0 + 0.1, z], b = [s.x1, s.y1 + 0.1, z]; g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, a[0], a[1] + 0.8, z, b[0], b[1] + 0.8, z], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], 3)); g.setIndex([0, 1, 2, 1, 3, 2]); G.geo(g, S([0.6, 0.75, 0.8], 0.05)); }
-    B.box((s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2 - 0.2, zm, len, 0.05, w - 0.05, s.out ? WHITE : S([0.6, 0.57, 0.5], 0.5, 0, 0, 6), 0, an); B.occ = keep; W.ramp(s);
+    B.box((s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2 - 0.2, zm, len, 0.05, w - 0.05, s.out ? WHITE : S([0.6, 0.57, 0.5], 0.5, 0, 0, 6), 0, an); B.occ = keep;
     const N = 7; for (let i = 0; i < N; i++) { const a = s.x0 + ((s.x1 - s.x0) * i) / N, b = s.x0 + ((s.x1 - s.x0) * (i + 1)) / N, ya = s.y0 + ((s.y1 - s.y0) * i) / N, yb = s.y0 + ((s.y1 - s.y0) * (i + 1)) / N; for (const z of [s.z0, s.z1]) W.seg(a, z, b, z, ya - 0.3, ya + 0.98, MOVE); if (ya - s.y0 < 1.9) W.box(a, b, s.y0, ya - 0.05, s.z0 + 0.02, s.z1 - 0.02, MOVE); }
   }
   // railings round the stairwells
   const guard = (y, pts, b) => { B = b; const run = pts.map(([x, z]) => [x, z]); G.wall(run, y + 0.05, y + 1.0, S([0.6, 0.75, 0.8], 0.05)); B.tube(run.map(([x, z]) => [x, y + 1.04, z]), 0.035, GOLD, 8); for (const [x, z] of run) B.cyl(x, y + 0.52, z, 0.03, 0.03, 1.04, GOLD, 8); W.path(run, y, y + 1.02, MOVE); };
   { const v = VOID, z = v.z; guard(BB, [[v.x1, -0.1], [v.x1, 0.12]], lv.B); guard(BB, [[v.x1, -2.35], [v.x1, -z], [v.x0, -z], [v.x0, z], [v.x1, z], [v.x1, 2.35]], lv.B); guard(CC, [[v.x0, 2.35], [v.x0, z], [v.x1, z], [v.x1, -z], [v.x0, -z], [v.x0, 0.2]], lv.C); for (const s of [-1, 1]) guard(DD, [[-6.5, s * 5.55], [0.25, s * 5.55], [0.25, s * 7.25], [-6.5, s * 7.25]], lv.X); }
   // steps up to the foredeck
-  { B = lv.X; for (const [x, y] of [[39.75, 7.38], [40.15, 7.58]]) B.box(x, y - 0.1, 0, 0.42, 0.2, 13, TEAK); W.ramp({ x0: 39.3, y0: A, x1: 40.45, y1: BOW, z0: -6.6, z1: 6.6 }); for (const s of [-1, 1]) { B.box(39.95, 7.45, s * 7.4, 0.9, 0.6, 1.6, WHITE); W.box(39.5, 40.4, A, BOW, s * 6.6, s * 8.6); } }
+  { B = lv.X; for (const [x, y] of [[39.75, 7.38], [40.15, 7.58]]) B.box(x, y - 0.1, 0, 0.42, 0.2, 13, TEAK); for (const s of [-1, 1]) { B.box(39.95, 7.45, s * 7.4, 0.9, 0.6, 1.6, WHITE); W.box(39.5, 40.4, A, BOW, s * 6.6, s * 8.6); } }
 
   // ───────── deck 4
   on(lv.A, A); const LA = LEVELS[0]; poly(inset(LA, -42.4, -15, 0.05), PARQ); poly(inset(LA, -15, 8, 0.05), STONE, 0.021); poly(inset(LA, 8, 25.5, 0.05), REDC, 0.022); poly(inset(LA, 25.5, 36.4, 0.05), DSTONE, 0.02);
