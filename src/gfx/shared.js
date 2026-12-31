@@ -17,6 +17,9 @@ uniform sampler2D uShadowMap, uHeightMap, uSky, uClouds, uCloudsB, uAuroraMap, u
 #ifndef saturate
 #define saturate(a) clamp(a,0.,1.)
 #endif
+// some phone chips turn odd sums into 'not a number', and one such pixel spreads through the glow until the whole picture is black
+float ok1(float x){ return (floatBitsToUint(x)&0x7f800000u)==0x7f800000u?0.:x; }
+vec3 ok3(vec3 c){ return max(vec3(ok1(c.x),ok1(c.y),ok1(c.z)),vec3(0.)); }
 float h12(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 vec2 h22(vec2 p){ vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); q+=dot(q,q.yzx+33.33); return fract((q.xx+q.yz)*q.zy); }
 vec2 skyUV(vec3 d){ float e=asin(clamp(d.y,-1.,1.))/(PI*.5); return vec2(atan(d.z,d.x)/(2.*PI)+.5, .5+.5*sign(e)*sqrt(abs(e))); }

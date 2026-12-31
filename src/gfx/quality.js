@@ -7,9 +7,10 @@ const TIERS = {
 export const ORDER = ['low', 'medium', 'high', 'ultra'];
 /** Picks a starting tier from what the device says about itself; the frame-time governor does the rest. */
 export function chooseQuality(gl) {
-  const forced = new URLSearchParams(location.search).get('q') || localStorage.getItem('sb.quality'); if (TIERS[forced]) return { id: forced, forced: true, ...TIERS[forced] };
-  const touch = matchMedia('(pointer: coarse)').matches, ext = gl.getExtension('WEBGL_debug_renderer_info'), gpu = (ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)) || ''; let id = 'high';
-  if (touch) { const strong = /Adreno \(TM\) (7[3-9]|8)\d|Apple|Immortalis|Mali-G7[1-9]\d|Xclipse 9/i.test(gpu); id = strong ? 'medium' : 'low'; }
+  const ext = gl.getExtension('WEBGL_debug_renderer_info'), gpu = (ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)) || '';
+  const forced = new URLSearchParams(location.search).get('q') || localStorage.getItem('sb.quality'); if (TIERS[forced]) return { id: forced, forced: true, gpu, ...TIERS[forced] };
+  const touch = matchMedia('(pointer: coarse)').matches; let id = 'high';
+  if (touch) { const strong = /Adreno \(TM\) (7[3-9]|8)\d|Apple|Immortalis|Mali-G7[1-9]\d|Xclipse 9/i.test(gpu); id = strong ? 'medium' : 'low'; return { id, forced: false, gpu, ...TIERS[id], msaa: 0 }; }
   else if (/SwiftShader|llvmpipe|Software/i.test(gpu)) id = 'low'; else if (/Intel/i.test(gpu) && !/Arc/i.test(gpu)) id = 'medium'; else if (/RTX|RX [67-9]\d{3}|M[1-9] (Pro|Max|Ultra)/i.test(gpu)) id = 'ultra';
   return { id, forced: false, gpu, ...TIERS[id] };
 }
