@@ -4,16 +4,16 @@ const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
 /** Chooses the few practical lamps closest to the eye and feeds them to every lit material. [x,y,z, reach, [r,g,b], flicker] in ship space unless world is set. */
 export class Lamps {
   constructor() { this.list = []; this.t = 0; this.pick = []; }
-  add(p, reach, col, { flick = 0, world = null, day = 0.25, quick = false } = {}) { this.list.push({ p: V(...p), reach, col, flick, world, day, quick, w: V() }); return this.list[this.list.length - 1]; }
+  add(p, reach, col, { flick = 0, world = null, day = 0.25, quick = false, emer = false } = {}) { this.list.push({ p: V(...p), reach, col, flick, world, day, quick, emer, w: V() }); return this.list[this.list.length - 1]; }
   update(dt, time, toWorld, eye, dusk, exposure, n) {
-    for (const l of this.list) { if (l.off) { l.d = 1e9; continue; } l.w.copy(l.p); if (!l.world) toWorld(l.w); else if (l.world !== true) l.world.localToWorld(l.w); l.d = l.w.distanceTo(eye) - l.reach; }
+    const out = this.out || 0; for (const l of this.list) { if (l.off || (l.emer && out < 0.05)) { l.d = 1e9; continue; } l.w.copy(l.p); if (!l.world) toWorld(l.w); else if (l.world !== true) l.world.localToWorld(l.w); l.d = l.w.distanceTo(eye) - l.reach; }
     // a lamp keeps its place until another is clearly nearer, then one fades out before the next fades in, so walking between lamps never makes the light jump
     this.list.sort((a, b) => a.d - (a.at ? 1.2 : 0) - (b.d - (b.at ? 1.2 : 0))); const P = U.uPt.value, C = U.uPtC.value, S = (this.slots ||= [null, null, null, null]), want = new Set(this.list.slice(0, n).filter((l) => l.d < 60)), cut = this.last === undefined || eye.distanceTo(this.last) > 6; (this.last ||= V()).copy(eye);
     // a gunshot lights up at once in the last place, and keeps that place a moment so rapid fire does not strobe the lamp it pushed out
     const q = (this.quick ||= this.list.find((l) => l.quick)) || {}; if (q.w && !q.off && q.d < 60) { q.stay = 1.1; if (!q.at) { const o = S[n - 1]; if (o) { o.at = false; o.k = 0; } S[n - 1] = q; q.at = true; } q.k = 1; } if (q.at) { q.stay -= dt; if (q.stay > 0) want.add(q); }
     for (let i = 0; i < 4; i++) { const l = S[i]; if (l && !want.has(l)) { l.k = l.quick || cut ? 0 : Math.max(0, l.k - dt * 4); if (!l.k) { l.at = false; S[i] = null; } } }
     for (const l of this.list) { if (!want.has(l) || l.at || l.quick) continue; const i = S.indexOf(null); if (i < 0 || i >= n) break; S[i] = l; l.at = true; l.k = cut ? 1 : 0; }
-    for (let i = 0; i < 4; i++) { const l = S[i]; if (i >= n || !l || l.off) { P[i].set(0, -999, 0, 0); continue; } if (want.has(l)) l.k = Math.min(1, l.k + dt * 4); const f = l.flick ? 1 + l.flick * 0.45 * (Math.sin(time * 7.3 + l.reach) * 0.4 + Math.sin(time * 12.1) * 0.25 + Math.sin(time * 3.1) * 0.35) : 1, k = (l.day + (1 - l.day) * dusk) * f * ss(60, 25, l.d) * l.k * l.k * (3 - 2 * l.k) * 0.5 / exposure; P[i].set(l.w.x, l.w.y, l.w.z, l.reach); C[i].set(l.col[0] * k, l.col[1] * k, l.col[2] * k); }
+    for (let i = 0; i < 4; i++) { const l = S[i]; if (i >= n || !l || l.off) { P[i].set(0, -999, 0, 0); continue; } if (want.has(l)) l.k = Math.min(1, l.k + dt * 4); const f = l.flick ? 1 + l.flick * 0.45 * (Math.sin(time * 7.3 + l.reach) * 0.4 + Math.sin(time * 12.1) * 0.25 + Math.sin(time * 3.1) * 0.35) : 1, k = (l.day + (1 - l.day) * dusk) * f * ss(60, 25, l.d) * (l.quick || l.world ? 1 : l.emer ? out : 1 - out) * l.k * l.k * (3 - 2 * l.k) * 0.5 / exposure; P[i].set(l.w.x, l.w.y, l.w.z, l.reach); C[i].set(l.col[0] * k, l.col[1] * k, l.col[2] * k); }
   }
 }
 

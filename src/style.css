@@ -71,3 +71,6 @@ kbd{font:500 12px var(--ui);display:inline-block;min-width:22px;padding:2px 6px;
 @media (max-width:760px) and (max-height:700px) and (orientation:portrait){.fighting #prompt{left:14px;translate:none;bottom:calc(272px + var(--b));font-size:15px;padding:9px 14px}#note{top:176px!important}#note b{font-size:22px}#note span{font-size:14px}}
 /* phones held sideways: the radar already shows the way you face, so the count takes the compass's place and messages stay clear of the crosshair */
 @media (max-height:480px) and (orientation:landscape){.fighting.touch #compass{display:none}.touch #status{top:calc(12px + env(safe-area-inset-top))}.fighting.touch:not(.royale) #status{left:36%}.touch #note{top:62px}.touch #note b{font-size:24px}.touch #note span{font-size:15px;margin-top:2px}.touch #foe{top:calc(50% - 62px)}.fighting.touch #pa{top:64px}.touch #btns [data-b=fire]{bottom:calc(82px + var(--b))}.touch #btns [data-b=jump]{bottom:calc(180px + var(--b))}.touch #btns [data-b=reload]{bottom:calc(174px + var(--b))}}
+
+#status .last { display: block; font: 400 64px/1 Marcellus, serif; color: #ffd28a; text-shadow: 0 2px 18px rgba(0, 12, 28, .7); font-variant-numeric: tabular-nums; }
+#status .last.hot { color: #ff7a52; }
