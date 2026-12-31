@@ -1,26 +1,26 @@
 # Southbound
 
-A playable Antarctic voyage aboard the (fictional) expedition yacht *Solenne*. It runs in the browser on computers and phones.
+A last-one-standing battle royale, and a free-roam cruise, aboard the (fictional) expedition yacht *Solenne* in Antarctica. It runs in the browser on computers and phones.
 
-## What you can do
+## Two ways to play
 
-- Wake up in your suite, then take the lift to the bow, the bridge, the Horizon Lounge, the sun deck or the marina
-- Take the helm and sail the ship through a narrow channel called the Needle
-- Launch a Zodiac, drive it through an ice arch and land on a penguin beach
-- Photograph whales, orcas, seals, albatrosses, the aurora and more. Every photo becomes a postcard you can send
-- Do the polar plunge, then soak in the hot tub
-- Change the time of day and the weather, or let the drift camera show you around
+**Battle royale.** Parachute onto the ship with 19 computer-controlled rivals, find weapons, and outlast everyone while a whiteout closes in five stages. A match takes about four minutes.
+
+**Free roam.** Walk every deck, from the casino, nightclub and restaurant to the cabins, spa and marina. Start a fight and guests run, hide or hit back, and security comes after you. The cruise is still there too: take the helm, drive a Zodiac to the penguin beach, do the polar plunge, photograph wildlife.
 
 ## Controls
 
 | | Keyboard and mouse | Touch |
 |---|---|---|
-| Move, steer | W A S D | left stick |
-| Look | drag, or click to lock the pointer | drag |
-| Use | E | gold button |
-| Camera | F, then space | camera button |
-| Change view | C | eye button |
-| Deck plan, log, sky, drift, settings | M, J, T, V, O | top right |
+| Move, run | W A S D, shift | left stick, push it all the way |
+| Look | click to lock the pointer, then move | drag |
+| Punch, fire | left click | red button |
+| Aim, block | right click | sight button |
+| Jump, crouch | space, C | arrow buttons |
+| Reload, drink cocoa | R, H | round buttons |
+| Weapons | 1, 2, 3 or the wheel | tap the weapon |
+| Use | E | tap the prompt |
+| Camera, deck plan, log, sky, drift, settings | F, M, J, T, V, O | top right |
 
 ## Running it
 
