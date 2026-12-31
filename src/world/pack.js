@@ -6,9 +6,9 @@ async function grab(url, onProgress, cache) {
   const res = await fetch(url, { cache }); if (!res.ok) throw new Error('world.pack ' + res.status);
   const total = +res.headers.get('content-length') || 8.4e6, rd = res.body.getReader(), parts = []; let n = 0;
   for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; onProgress(Math.min(1, n / total)); }
-  let blob = new Blob(parts), sig = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
-  if (sig[0] === 0x1f && sig[1] === 0x8b) blob = await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).blob();
-  const buf = await blob.arrayBuffer(); if ((await tag(buf)) !== __PACK__) throw new Error('world.pack is from another version'); return buf;
+  let all = new Uint8Array(n), o = 0; for (const p of parts) { all.set(p, o); o += p.length; }
+  if (all[0] === 0x1f && all[1] === 0x8b) { const ds = new DecompressionStream('gzip'), w = ds.writable.getWriter(); (async () => { for (let i = 0; i < all.length; i += 65536) await w.write(all.subarray(i, i + 65536)); await w.close(); })().catch((e) => console.error('gz', e)); const L = [], r = ds.readable.getReader(); let m = 0; for (;;) { const { done, value } = await r.read(); if (done) break; L.push(value); m += value.length; } all = new Uint8Array(m); o = 0; for (const p of L) { all.set(p, o); o += p.length; } }
+  const buf = all.buffer; if ((await tag(buf)) !== __PACK__) throw new Error('world.pack is from another version'); return buf;
 }
 /** Loads the baked world: terrain maps, cloud noise and sculpted meshes. A saved copy that is old or broken is fetched again. */
 export async function loadPack(url, onProgress) {
