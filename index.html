@@ -13,6 +13,12 @@
 <meta property="og:image" content="https://SITE_HOST/og.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<script>
+/* An old copy saved in the browser must never leave someone stuck. heal() fetches a fresh page and reopens it, at most twice in a row; the second time it also drops saved picture settings. */
+window.heal = function () { var n = 0; try { n = +sessionStorage.getItem('sb.heal') || 0; if (n > 1) return Promise.resolve(false); if (n) ['sb.gfx', 'sb.quality', 'sb.sens'].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) { if (location.search.indexOf('fresh=') > 0) return Promise.resolve(false); }
+  return fetch(location.pathname, { cache: 'reload' }).then(function (r) { if (!r.ok) return false; try { sessionStorage.setItem('sb.heal', n + 1); } catch (e) {} var u = new URL(location.href); u.searchParams.set('fresh', Date.now().toString(36)); location.replace(u); return new Promise(function () {}); }, function () { return false; }); };
+addEventListener('error', function (e) { var t = e.target; if (t && (t.tagName === 'SCRIPT' || (t.tagName === 'LINK' && t.rel === 'stylesheet'))) heal(); }, true);
+</script>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.webmanifest">
 </head>

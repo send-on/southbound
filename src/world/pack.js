@@ -1,12 +1,19 @@
 import * as THREE from 'three';
-/** Loads the baked world: terrain maps, cloud noise and sculpted meshes. */
-export async function loadPack(url, onProgress) {
-  const res = await fetch(url); if (!res.ok) throw new Error('world.pack ' + res.status);
-  const total = +res.headers.get('content-length') || 6.2e6, rd = res.body.getReader(), parts = []; let n = 0;
+/* global __PACK__ */
+const tag = async (buf) => (globalThis.crypto?.subtle ? [...new Uint8Array(await crypto.subtle.digest('SHA-256', buf))].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 16) : __PACK__);
+/** Downloads the world file and makes sure it is whole and the very one this code was built with. */
+async function grab(url, onProgress, cache) {
+  const res = await fetch(url, { cache }); if (!res.ok) throw new Error('world.pack ' + res.status);
+  const total = +res.headers.get('content-length') || 8.4e6, rd = res.body.getReader(), parts = []; let n = 0;
   for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; onProgress(Math.min(1, n / total)); }
   let blob = new Blob(parts), sig = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
   if (sig[0] === 0x1f && sig[1] === 0x8b) blob = await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).blob();
-  const buf = await blob.arrayBuffer(), hl = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))), base = 4 + hl;
+  const buf = await blob.arrayBuffer(); if ((await tag(buf)) !== __PACK__) throw new Error('world.pack is from another version'); return buf;
+}
+/** Loads the baked world: terrain maps, cloud noise and sculpted meshes. A saved copy that is old or broken is fetched again. */
+export async function loadPack(url, onProgress) {
+  const at = `${url}?v=${__PACK__}`, buf = await grab(at, onProgress, 'default').catch((e) => { console.warn(e.message + ', fetching it again'); return grab(at, onProgress, 'reload'); });
+  const hl = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))), base = 4 + hl;
   const geo = {};
   for (const m of head.meshes) {
     const q = new Uint16Array(buf.slice(base + m.p, base + m.p + m.nv * 6)), pos = new Float32Array(m.nv * 3);

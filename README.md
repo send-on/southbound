@@ -47,3 +47,7 @@ Everything is procedural and original to this project: there are no downloaded m
 - `src/game/` holds the modes, controls, photography, sound and interface. The sound is synthesised live with Web Audio
 
 Built with [three.js](https://threejs.org) (MIT). Typefaces: Marcellus and Jost (SIL Open Font License 1.1).
+
+## Old copies in browsers
+
+The page and `version.json` are never stored, and scripts are checked with the server each time. `world.pack` is requested under a fingerprint of its contents and verified after download, so new code never runs with an old world. If loading still fails, `heal()` in `index.html` reopens a fresh page (at most twice), and `public/stale.js` answers for scripts that no longer exist.
