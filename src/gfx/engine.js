@@ -1,4 +1,4 @@
-import * as THREE from 'three'; import { U, TIER } from './shared.js'; import { surfaceArray } from './surface.js'; import { nearFarSun, steady } from './sunshadow.js'; import { Sky } from './sky.js'; import { Ocean, sea } from './ocean.js'; import { Pipeline } from './pipeline.js'; import { GraphicsSettings, Governor } from './settings.js';
+import { jot } from '../game/data.js'; import * as THREE from 'three'; import { U, TIER } from './shared.js'; import { surfaceArray } from './surface.js'; import { nearFarSun, steady } from './sunshadow.js'; import { Sky } from './sky.js'; import { Ocean, sea } from './ocean.js'; import { Pipeline } from './pipeline.js'; import { GraphicsSettings, Governor } from './settings.js';
 import { loadPack } from '../world/pack.js'; import { Terrain, detailTexture } from '../world/terrain.js'; import { Ice } from '../world/ice.js'; import { Daylight } from '../world/daylight.js'; import { farRanges } from '../world/extras.js';
 const VER = 5; const nap = () => new Promise((r) => setTimeout(r, 0));
 export class Engine {
@@ -18,7 +18,7 @@ export class Engine {
   resize() { const w = innerWidth, h = innerHeight; this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); const pr = Math.min(devicePixelRatio || 1, 2.5) >= 2 && w < 1100 ? Math.max(this.q.pr, this.q.pr * 1.25) : Math.min(this.q.pr, Math.max(1, (devicePixelRatio || 1) * 0.9)); this.pipe.resize(w, h, pr * this.gov.scale); }
   /** a few looks at the picture after the start and after each new game, then never again */
   watch() { this.looks = [2, 8, 30, 90]; this.lookN = 0; }
-  check() { if (U.uNight.value > 0.25) { this.looks = []; return; } if (!this.looks?.length || ++this.lookN < this.looks[0]) return; this.looks.shift(); const v = this.pipe.inspect(); if (v === false) { this.looks = [2, 8, 30, 90]; this.lookN = 0; } if (v !== null && !this.looks.length) localStorage.setItem('sb.safe', `${VER}:${this.pipe.safe}`); if (v === null && this.pipe.safe > 3) { this.looks = []; this.onBlack?.(this.diag()); } }
+  check() { if (U.uNight.value > 0.25) { this.looks = []; return; } if (!this.looks?.length || ++this.lookN < this.looks[0]) return; this.looks.shift(); const v = this.pipe.inspect(); if (v === false) { this.looks = [2, 8, 30, 90]; this.lookN = 0; } if (v !== null && !this.looks.length) jot('sb.safe', `${VER}:${this.pipe.safe}`); if (v === null && this.pipe.safe > 3) { this.looks = []; this.onBlack?.(this.diag()); } }
   diag() { return `v${VER} ${this.q.id} ${this.pipe.safe} ${this.pipe.W}x${this.pipe.H} ${(this.q.gpu || '').replace(/ANGLE \(|\)$/g, '').slice(0, 60)} ${(this.pipe.found || []).join(' | ')}`; }
   /** carrier: the thing underfoot (the ship, the boat) that shadows must stay glued to while it moves */
   frame(dt, focus, raw = dt, carrier = null) {

@@ -1,3 +1,4 @@
+import { jot } from './data.js';
 // Everything you hear is synthesised here: wind, water, engine, ice, animals and the score.
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export class Audio {
@@ -11,7 +12,7 @@ export class Audio {
     this.wind = bed(420, 0.8, 'bandpass', 0.05); this.wind2 = bed(1500, 3, 'bandpass', 0.008); this.sea = bed(520, 0.4, 'lowpass', 0.06); this.wash = bed(1900, 0.5, 'bandpass', 0); this.eng = bed(85, 1.2, 'lowpass', 0.12); this.out = []; const og = (this.ob = g(0)); og.connect(this.sfx); const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.connect(og); for (const [f, t] of [[62, 'sawtooth'], [93, 'square'], [124.6, 'sawtooth']]) { const o = c.createOscillator(); o.type = t; o.frequency.value = f; const v = g(0.12); o.connect(v).connect(lp); o.start(); this.out.push([o, f]); } this.bub = bed(700, 1.5, 'bandpass', 0); this.fire = bed(260, 0.7, 'lowpass', 0);
     this.next = c.currentTime + 1.5; this.beat = 0; this.t = 0; this.timer = setInterval(() => this.score(), 400);
   }
-  mute(v) { this.on = !v; localStorage.setItem('sb.mute', v ? '1' : '0'); if (this.c) this.master.gain.setTargetAtTime(v ? 0 : 0.9, this.c.currentTime, 0.2); }
+  mute(v) { this.on = !v; jot('sb.mute', v ? '1' : '0'); if (this.c) this.master.gain.setTargetAtTime(v ? 0 : 0.9, this.c.currentTime, 0.2); }
   set(p, v, t = 0.35) { p.setTargetAtTime(v, this.c.currentTime, t); }
   update(dt, s) { if (!this.c) return; this.t += dt; const w = 0.5 + 0.5 * Math.sin(this.t * 0.23) * Math.sin(this.t * 0.11 + 1), k = s.inside ? 0.22 : 1; this.set(this.wind.g, (0.02 + 0.05 * w + s.snow * 0.12 + s.speed * 0.0035) * k); this.set(this.wind.f, 300 + w * 420); this.set(this.wind2.g, (0.004 * w + s.snow * 0.012) * k); this.set(this.sea.g, (s.low ? 0.13 : 0.05) * k * (0.7 + 0.3 * Math.sin(this.t * 0.8))); this.set(this.wash.g, clamp(s.wash) * 0.06 * k); this.set(this.eng.g, 0.05 + clamp(s.ship / 14) * 0.13); this.set(this.ob.gain, s.zod == null ? 0 : 0.05 + s.zod * 0.13, 0.1); if (s.zod != null) for (const [o, f] of this.out) o.frequency.setTargetAtTime(f * (0.75 + s.zod * 1.35 + Math.random() * 0.02), this.c.currentTime, 0.12); this.set(this.bub.g, s.tub ? 0.09 : 0); this.set(this.fire.g, s.fire ? 0.12 : 0); if (s.under !== this.un) { this.un = s.under; this.set(this.wind.g, 0, 0.05); } if (s.penguins > 0 && Math.random() < dt * 1.6 * s.penguins) this.honk(s.penguins); if (Math.random() < dt * 0.05) this.crack(0.12, 0.6); }
   env(node, a, peak, d, t = this.c.currentTime) { node.gain.setValueAtTime(0.0001, t); node.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + a); node.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }

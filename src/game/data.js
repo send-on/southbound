@@ -1,3 +1,5 @@
+// writes that may not fail the game when the device's storage is full
+export const jot = (k, v) => { try { localStorage.setItem(k, v); } catch { /* it lasts until the page closes */ } };
 export const PHOTOS = [
   ['breach', 'Breaching humpback', 'Forty tonnes, briefly airborne'], ['whale', 'Humpback at the surface', 'Listen for the breath'], ['orca', 'Orca pod', 'Tall black fins, travelling together'], ['penguin', 'Gentoo colony', 'Best from the landing beach'], ['emperor', 'Emperor penguins', 'Ambling round the ship as if they own it'], ['bear', 'Polar bear', 'A very long way from home. Use the zoom'], ['seal', 'Weddell seal', 'Asleep on a floe, probably'], ['albatross', 'Wandering albatross', 'Three metres of wing'],
   ['arch', 'The ice arch', 'Take a Zodiac through it'], ['tabular', 'Tabular iceberg', 'Flat as a table, big as a village'], ['glacier', 'Glacier front', 'In the northern bay'], ['ship', 'The Solenne', 'From the water or the shore'], ['sunset', 'Low polar sun', 'Around golden hour'], ['aurora', 'Aurora australis', 'On a clear night'], ['sign', 'You made it', 'The sign at the landing'],
