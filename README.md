@@ -62,6 +62,7 @@ The match runs on a small server, one room per match, on Cloudflare (`server/`, 
 - Every push to `main` puts both halves live: Vercel builds the game, Cloudflare builds the server. They play together only when `server/version.mjs` gives the same code for both. If one half is a minute behind, the game reloads itself once and otherwise says so.
 - Keep `sim.js`, `body.js`, `arms.js`, `wild.js`, `areas.js`, `chance.js`, `twists.js` and `world.js` in `src/action/` free of drawing and page code, because the server runs them. `node server/bake.mjs` writes down the shape of the ship for it.
 - `npm run test:online` plays a whole match with pretend phones on a slow line. Its options are people, lag, jitter, `solo` or `team`, drop-outs and a seed.
+- `?netcheck` on the live address opens a real room with two pretend phones and reports how the server keeps up. It needs no 3D picture.
 - Free plan, per day for the whole account: about 28 room-hours, and 100,000 requests at twenty messages each. A phone sends about eleven messages a second, so four friends get about 12 hours of play a day and six about 8. Rooms close by themselves when empty.
 
 ## Old copies in browsers

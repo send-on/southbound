@@ -1,6 +1,6 @@
 // Playing with friends: the name, the invite, the lobby and what happens around an online match. The match itself is in live.js.
 import { Link, WHY } from './link.js'; import { LiveSim } from './live.js'; import { SIDES, LEVELS, MAX, CAST, COATS, cleanName } from './rules.js';
-const VERSION = typeof __SIM__ === 'undefined' ? 'dev' : __SIM__, HOME = 'wss://southbound-rooms.cozy-cat-games.workers.dev', NAMES = ['Marlow', 'Juniper', 'Otis', 'Clover', 'Basil', 'Pippa', 'Hugo', 'Fern', 'Rufus', 'Tilda', 'Bruno', 'Olive'];
+export const VERSION = typeof __SIM__ === 'undefined' ? 'dev' : __SIM__, HOME = 'wss://southbound-rooms.cozy-cat-games.workers.dev'; const NAMES = ['Marlow', 'Juniper', 'Otis', 'Clover', 'Basil', 'Pippa', 'Hugo', 'Fern', 'Rufus', 'Tilda', 'Bruno', 'Olive'];
 const esc = (s) => String(s).replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' })[c]), nth = (n) => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 const box = { get(s, k) { try { return JSON.parse(globalThis[s].getItem('sb.' + k)); } catch { return null; } }, set(s, k, v) { try { v == null ? globalThis[s].removeItem('sb.' + k) : globalThis[s].setItem('sb.' + k, JSON.stringify(v)); } catch { /* private mode */ } } };
 const codeOf = (t) => (String(t || '').toUpperCase().match(/(?:JOIN=)?([BCDFGHJKLMNPQRSTVWXZ]{5})(?![A-Z])/) || [])[1] || '', touchy = () => matchMedia('(pointer: coarse)').matches;
