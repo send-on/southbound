@@ -1,3 +1,4 @@
+import './fake.js';
 import './net/backup.js'; // first: it also stands in for blocked storage
 import '@fontsource/marcellus'; import '@fontsource-variable/jost'; import './style.css'; import * as THREE from 'three'; import { Game } from './game/game.js'; import { U } from './gfx/shared.js'; import { checkVersion, settled } from './fresh.js';
 const canvas = document.getElementById('c'), root = document.getElementById('ui'); const oops = (t) => { root.innerHTML = `<div id="oops">${t}</div>`; };
