@@ -1,0 +1,31 @@
+// The last mission: out of the marina in a Zodiac with security behind you, through the ice to where Odette is waiting.
+import { waterAt } from '../gfx/ocean.js'; import { zodiac, propMat } from '../world/props.js'; import { travellers } from '../world/life.js'; import { nearest, at } from '../world/route.js';
+const { hypot, sin, cos, atan2, abs, min, max, PI } = Math, clamp = (x, a = 0, b = 1) => min(b, max(a, x)), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), wrap = (a) => ((((a + PI) % (2 * PI)) + 2 * PI) % (2 * PI)) - PI;
+export class Chase {
+  constructor(g) {
+    this.g = g; const e = g.e, mk = (who) => { const b = zodiac(propMat()); b.rotation.order = 'YXZ'; const c = travellers(e.pack, who, e.q.lite); c.scale.setScalar(0.92); b.add(c); b.visible = false; e.scene.add(b); return b; };
+    this.cops = [0, 1].map((i) => ({ g: mk([['crew', 0.9, -0.02, -0.5, 0.1, 2], ['crew', -0.7, -0.02, 0.5, 0, 2]]), x: 0, z: 0, h: 0, v: 0, y: 0, pit: 0, rol: 0, i })); this.rest = { g: mk([['wave', 0.6, -0.02, 0.3, 0, 3], ['wave', -0.8, -0.02, -0.4, 0.4, 0]]), x: 0, z: 0, h: 0, y: 0, pit: 0, rol: 0 }; this.on = false; e.pipe.noReflect?.push(...this.cops.map((c) => c.g), this.rest.g);
+  }
+  /** open water at about this place on the route, clear of rock and ice */
+  spot(s, side) { const g = this.g, T = g.e.terrain, p = at(s), nx = -p.hz, nz = p.hx; for (const o of [side, side * 0.5, 0, -side * 0.5]) for (const ds of [0, 12, -12, 24]) { const q = ds ? at(s + ds) : p, x = q.x + nx * o, z = q.z + nz * o; let ok = true; for (let a = 0; a < 6.2; a += 0.8) if (T.height(x + cos(a) * 16, z + sin(a) * 16) > -2.5) ok = false; if (ok && !g.e.ice.collide(x, z, 9)) return { x, z }; } return { x: p.x, z: p.z }; }
+  /** soft: how many times they have been caught already; the boats get a little slower each time */
+  start(soft = 0) {
+    this.soft = min(3, soft);
+    const g = this.g, s = g.ship, n = nearest(s.x, s.z), L = (d) => clamp(at(n.s - d).hw - 70, 10, 58); this.way = [this.spot(n.s - 190, L(190)), this.spot(n.s - 370, -L(370)), this.spot(n.s - 540, L(540) * 0.8), this.spot(n.s - 700, -L(700) * 0.6)]; this.k = 0; this.grab = 0; this.t = 0; this.on = true; this.done = 0; this.total = 700;
+    this.cops.forEach((c, i) => { const p = g.toWorld(-30 - i * 22, 0, i ? -17 : 17); Object.assign(c, { x: p.x, z: p.z, h: s.h + PI, v: 0, y: 0, hit: 0, slow: 0 }); c.g.visible = true; }); const e = this.way.at(-1), b = this.way.at(-2); Object.assign(this.rest, { x: e.x, z: e.z, h: atan2(-(b.z - e.z), b.x - e.x) }); this.rest.g.visible = true;
+  }
+  stop() { this.on = false; for (const c of this.cops) c.g.visible = false; this.rest.g.visible = false; }
+  get goal() { return this.way[this.k]; }
+  sit(b, dt, lean = 0) { const t = this.g.e.time, fx = cos(b.h), fz = -sin(b.h), A = waterAt(b.x + fx * 2.2, b.z + fz * 2.2, t), B = waterAt(b.x - fx * 2.2, b.z - fz * 2.2, t), pl = clamp((b.v || 0) / 12); b.y = damp(b.y, (A + B) / 2 + pl * 0.1, 9, dt); b.pit = damp(b.pit, (A - B) / 4.4 + pl * 0.08 * (0.6 + 0.4 * sin(t * 7 + (b.i || 0) * 2)), 6, dt); b.rol = damp(b.rol, lean, 5, dt); b.g.position.set(b.x, b.y - 0.18, b.z); b.g.rotation.set(b.rol, b.h, b.pit); }
+  step(dt) {
+    if (!this.on) return; const g = this.g, z = g.zod, w = this.goal; this.t += dt; this.sit(this.rest, dt); let near = 1e9;
+    for (const c of this.cops) {
+      const lead = 0.5, tx = z.x + z.vx * lead - c.x, tz = z.z + z.vz * lead - c.z, d = hypot(z.x - c.x, z.z - c.z); near = min(near, d); const o = this.cops[1 - c.i], sx = c.x - o.x, sz = c.z - o.z, sd = hypot(sx, sz) || 1, k = sd < 9 ? (9 - sd) * 1.6 : 0; let yaw = atan2(-(tz + (sz / sd) * k), tx + (sx / sd) * k); const fx = cos(c.h), fz = -sin(c.h), ahead = g.e.ice.collide(c.x + fx * 13, c.z + fz * 13, 3.4); if (ahead) yaw = atan2(-(fz + ahead.nz * 1.3), fx + ahead.nx * 1.3); const e = wrap(yaw - c.h); c.h += clamp(e, -1.25 * dt, 1.25 * dt); c.slow = max(0, c.slow - dt);
+      const go = this.t < 1.6 + c.i * 0.8 ? 0 : 14.4 - this.soft * 0.8 + clamp((d - 11) * 0.11, -1.5, 3.4) - (c.slow > 0 ? 5 : 0) - abs(e) * 1.6; c.v += (go - c.v) * dt * 0.9; let nx = c.x + fx * c.v * dt, nz = c.z + fz * c.v * dt; const hit = g.e.ice.collide(nx, nz, 1.6); if (hit) { nx += hit.nx * hit.pen; nz += hit.nz * hit.pen; if (c.v > 5) { c.slow = 2.2; c.v *= 0.35; if (d < 90) g.audio.crack(0.3, 0.6); this.crash = this.t; } } if (g.e.terrain.height(nx, nz) > -0.7) { nx = c.x; nz = c.z; c.v *= 0.9; } c.x = nx; c.z = nz;
+      if (d < 3.3 && this.t > c.hit) { c.hit = this.t + 1.4; const bx = (z.x - c.x) / (d || 1), bz = (z.z - c.z) / (d || 1); z.vx += bx * 4; z.vz += bz * 4; z.v *= 0.86; c.v *= 0.6; c.slow = max(c.slow, 1); g.thud(z.x - bx, z.z - bz, bx, bz, 2.4, 3); g.audio.thump(3); g.shake = max(g.shake, 0.35); } this.sit(c, dt, clamp(-e, -1, 1) * 0.2);
+      if (c.v > 5 && Math.random() < dt * c.v * 3) for (const sg of [-1, 1]) g.puffs.add(c.x + fx * 1.2 - fz * sg, c.y + 0.1, c.z + fz * 1.2 + fx * sg, -fz * sg * 2.4 + fx * c.v * 0.5, 0.8 + Math.random() * 1.6, fx * sg * 2.4 + fz * c.v * 0.5, 0.1, 0.75, 0.75, -6.5, 0.4); g.e.ocean.push(5 + c.i, c.x - fx * 0.6, c.z - fz * 0.6, 1.15, -0.012 * min(13, c.v), fx, fz, 2.6, clamp(c.v / 8) * 0.8);
+    }
+    this.near = near; this.grab = clamp(this.grab + dt * (near < 5.5 ? 0.24 - this.soft * 0.03 : -0.25)); if (this.grab > 0.45 && !(this.warn > this.t)) { this.warn = this.t + 6; g.ui.say('Fitz', ['They are nearly on us! Swing her round!', 'Too close! Cut inside the ice!', 'Hold on, turn, turn!'][(Math.random() * 3) | 0], 2600); } if (this.siren === undefined || this.t > this.siren) { this.siren = this.t + 3.4; if (near < 120) g.audio.siren(1); }
+    if (this.grab >= 1) return 'caught'; const d = hypot(w.x - z.x, w.z - z.z); this.left = d; for (let i = this.k; i < this.way.length - 1; i++) this.left += hypot(this.way[i + 1].x - this.way[i].x, this.way[i + 1].z - this.way[i].z); if (d < (this.k === this.way.length - 1 ? 13 : 20)) { if (this.k === this.way.length - 1) return 'away'; this.k++; g.audio.chime(); g.ui.say('Fitz', ['Good. Next light, other side!', 'Halfway. Keep her nose down!', 'There they are! Odette is waving. Or shouting.'][this.k - 1], 3000); } return null;
+  }
+}

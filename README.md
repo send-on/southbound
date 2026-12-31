@@ -12,6 +12,8 @@ A last-one-standing battle royale, and a free-roam cruise, aboard the (fictional
 
 **Free roam.** Walk every deck, from the casino, nightclub and restaurant to the cabins, spa and marina. Start a fight and guests run, hide or hit back, and security comes after you. The cruise is still there too: take the helm, drive a Zodiac to the penguin beach, do the polar plunge, photograph wildlife. The purser has odd jobs that pay.
 
+**The casino job.** In free roam, wait for the gold button, or press Drop the casino job in settings to walk away from it. Five missions run one into the next: meet a crew, lift a keycard from the chief of security, cut the lights, open the safe in the dark, and get away by Zodiac with two security boats behind you. Gold light on the floor shows what a guard can see. The mission you reached is kept on the device. Each missed try makes the getaway a little easier.
+
 **The other passengers.** Emperor penguins walk the decks in single file, and a polar bear prowls between them. Penguins can't be hurt; they slide off on their bellies. The bear stands up as a warning, and charges if you stay.
 
 ## Controls
@@ -63,7 +65,11 @@ The match runs on a small server, one room per match, on Cloudflare (`server/`, 
 - Keep `sim.js`, `body.js`, `arms.js`, `wild.js`, `areas.js`, `chance.js`, `twists.js` and `world.js` in `src/action/` free of drawing and page code, because the server runs them. `node server/bake.mjs` writes down the shape of the ship for it.
 - `npm run test:online` plays a whole match with pretend phones on a slow line. Its options are people, lag, jitter, `solo` or `team`, drop-outs and a seed.
 - `?netcheck` on the live address opens a real room with two pretend phones and reports how the server keeps up. It needs no 3D picture.
-- Free plan, per day for the whole account: about 28 room-hours, and 100,000 requests at twenty messages each. A phone sends about eleven messages a second, so four friends get about 12 hours of play a day and six about 8. Rooms close by themselves when empty.
+- Free plan, per day for the whole account: about 28 room-hours, and 100,000 requests at twenty messages each. A phone sends about eleven messages a second, so four friends get about 11 hours of play a day and six about 7. Rooms close by themselves when empty.
+
+## The casino job
+
+`src/action/heist.js` holds the rules (missions, guards, the dial) and draws nothing; `Stage.plot()` in `src/action/stage.js` turns its events into words and sound, and `src/game/chase.js` runs the two boats. `begin(0)` to `begin(4)` start a mission. Each knockout or capture raises `tries`, which softens the last chase and slows the boats.
 
 ## Old copies in browsers
 
