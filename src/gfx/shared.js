@@ -1,4 +1,4 @@
-import * as THREE from 'three'; import { SURF } from './surface.js';
+import * as THREE from 'three'; import { SURF } from './surface.js'; import { ROOMLIGHT } from './roomlight.js';
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 /** One uniform bag shared by every material, so light and weather stay in agreement everywhere. */
 export const U = {
@@ -9,6 +9,8 @@ export const U = {
   // up to four practical lamps near the camera (fire, lanterns, helm, bar), and the thing the player is about to use
   uPt: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -999, 0, 0)) }, uPtC: { value: [0, 1, 2, 3].map(() => v3()) }, uHot: { value: new THREE.Vector4(0, -999, 0, 0) }, uKey: { value: v3() },
   // the sun's own shadow maps, so haze and dust can tell lit air from shaded air
+  // lamplight indoors, worked out once per deck: strength by day, extra strength after dark; and the way from the world into the ship
+  uRoom: { value: null }, uRoomK: { value: new THREE.Vector2() }, uShipInv: { value: new THREE.Matrix4() },
   uSunMap: { value: null }, uSunM: { value: [new THREE.Matrix4(), new THREE.Matrix4()] }, uSunK: { value: 0 },
 };
 export const COMMON = /* glsl */`
@@ -63,20 +65,22 @@ export const TIER = { lampN: 4, coat: true, low: false };
 /** practical lamps, edge light and the gold accent on whatever can be used next */
 const LAMPS = /* glsl */`
 uniform vec4 uPt[4]; uniform vec3 uPtC[4]; uniform vec4 uHot; uniform vec3 uKey;
-vec3 lamps(vec3 p, vec3 n, vec3 v, vec3 alb, float ro){ vec3 s=vec3(0.); for(int i=0;i<LAMP_N;i++){ vec4 q=uPt[i]; vec3 d=q.xyz-p; float l=length(d); if(l>=q.w) continue; d/=l+1e-4; float a=1.-l/q.w; a=a*a/(1.+l*l*.16); float sp=pow(saturate(dot(n,normalize(d+v))),mix(120.,6.,ro))*(1.05-ro); s+=uPtC[i]*a*(alb*(saturate(dot(n,d))*.85+.15)+sp*.5); } return s; }
+vec3 lamps(vec3 p, vec3 n, vec3 v, vec3 alb, float ro){ vec3 s=vec3(0.); for(int i=0;i<LAMP_N;i++){ vec4 q=uPt[i]; vec3 d=q.xyz-p; float l=length(d); if(l>=q.w) continue; d/=l+1e-4; float a=1.-l/q.w; a=a*a/(1.+l*l*.16); float sp=pow(saturate(dot(n,normalize(d+v))),mix(120.,6.,ro))*(1.05-ro); s+=uPtC[i]*a*(alb*(saturate(dot(n,d))*.85+.15)+sp*.5); }
+  return s; }
+vec3 indoors(vec3 p, vec3 n, vec3 v, vec3 alb, float ro){ if(uRoomK.x+uRoomK.y<=0.) return vec3(0.); vec3 q=(uShipInv*vec4(p,1.)).xyz, m=(uShipInv*vec4(n,0.)).xyz; if(abs(q.z)>10.4||q.y<7.||q.y>19.) return vec3(0.); float h; vec4 c=roomLight(q,m,h); vec3 L=c.rgb*uRoomK.x+vec3(1.,.58,.26)*c.a*uRoomK.y; float sp=pow(saturate(dot(n,normalize(v+vec3(0.,1.,0.)))),mix(60.,4.,ro))*(1.-ro)*(1.-ro); return L*(alb+sp*.35); }
 vec3 edgeLight(vec3 p, vec3 n, vec3 v, vec3 alb, float k){ float f=1.-saturate(dot(n,v)); float r=f*f*f; vec3 c=(alb*.75+.05)*(uSunCol*gSun*r*(pow(saturate(dot(-v,uSunDir)),2.)*.5+.05)+uHorizon*r*(.45+.55*n.y)*.22)*k; if(uHot.w>.01){ float l=length(p-uHot.xyz); c+=uKey*uHot.w*(f*f+.05)*smoothstep(1.7,.25,l); } return c; }
 `;
 /** Injects shared light occlusion (mountain + cloud shadows) into any lit three.js material. */
 /** a lacquered material where the tier can afford the extra layer, a plain physically based one otherwise */
 export const coated = (o) => (TIER.coat ? new THREE.MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: 0.07, ...o }) : new THREE.MeshStandardMaterial(o));
 export const COAT = ['#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat=gCC;\n#endif'];
-export function patch(mat, { vert = '', vertPars = '', fragPars = '', albedo = '', normal = '', rough = '', emissive = '', ao = '', keyName = '', uniforms = {}, rim = 0, lampK = 1 } = {}) {
-  if (rim) emissive += `{ vec3 lv=normalize(uCam-vWPos), ln=normalize(normal*mat3(viewMatrix)); totalEmissiveRadiance+=lamps(vWPos,ln,lv,diffuseColor.rgb,roughnessFactor)*${lampK.toFixed(2)}+edgeLight(vWPos,ln,lv,diffuseColor.rgb,${rim.toFixed(2)}); }`;
+export function patch(mat, { vert = '', vertPars = '', fragPars = '', albedo = '', normal = '', rough = '', emissive = '', ao = '', keyName = '', uniforms = {}, rim = 0, lampK = 1, roomK = 1 } = {}) {
+  if (rim) emissive += `{ vec3 lv=normalize(uCam-vWPos), ln=normalize(normal*mat3(viewMatrix)); totalEmissiveRadiance+=lamps(vWPos,ln,lv,diffuseColor.rgb,roughnessFactor)*${lampK.toFixed(2)}+indoors(vWPos,ln,lv,diffuseColor.rgb,roughnessFactor)*${roomK.toFixed(2)}+edgeLight(vWPos,ln,lv,diffuseColor.rgb,${rim.toFixed(2)}); }`;
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U, uniforms);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vWPos; uniform float uTime;\n${vertPars}`)
       .replace('#include <project_vertex>', `${vert}\n#include <project_vertex>\n{ vec4 wp4=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwp4=instanceMatrix*wp4;\n#endif\nvWPos=(modelMatrix*wp4).xyz; }`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWPos;\n${COMMON.replace(/precision[^;]*;/g, '').replace('#define PI 3.14159265', '')}\nfloat gSun=1.;\n${TIER.low ? '#define LOW' : ''}\n${rim ? `#define LAMP_N ${TIER.lampN}\n${LAMPS}${SURF}${WEATHER}` : ''}${SHINE}\n${fragPars}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWPos;\n${COMMON.replace(/precision[^;]*;/g, '').replace('#define PI 3.14159265', '')}\nfloat gSun=1.;\n${TIER.low ? '#define LOW' : ''}\n${rim ? `#define LAMP_N ${TIER.lampN}\n${ROOMLIGHT}${LAMPS}${SURF}${WEATHER}` : ''}${SHINE}\n${fragPars}`)
       .replace('#include <clipping_planes_fragment>', `if(vWPos.y<uClipY) discard; gSun=sunVis(vWPos);\n#include <clipping_planes_fragment>`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${albedo}`).replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${rough}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${normal}`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${emissive}`)
