@@ -3,6 +3,12 @@ import * as THREE from 'three';
 // spec = { c:[r,g,b] linear colour, r: roughness, m: metalness, e: glow, id: surface shader (0 plain, 1 teak, 2 window, 3 pool tile, 4 carpet, 5 wood panel), o: openness to the sky }
 const V = THREE.Vector3, M4 = THREE.Matrix4;
 export const S = (c, r = 0.5, m = 0, e = 0, id = 0, o = 1) => ({ c, r, m, e, id, o });
+/** cuts one big mesh into blocks that share its vertices, so whatever is behind the camera or outside a shadow map is skipped */
+export function blocks(geo, mat, sx = 18, sy = 3.4) {
+  const p = geo.attributes.position, ix = geo.index.array, bins = new Map(), g = new THREE.Group(), v = new THREE.Vector3(); for (let i = 0; i < ix.length; i += 3) { const x = (p.getX(ix[i]) + p.getX(ix[i + 1]) + p.getX(ix[i + 2])) / 3, y = (p.getY(ix[i]) + p.getY(ix[i + 1]) + p.getY(ix[i + 2])) / 3, k = Math.floor((x + 200) / sx) * 100 + Math.min(4, Math.max(0, Math.floor((y - 0.6) / (sy * 2)))); let b = bins.get(k); if (!b) bins.set(k, (b = [])); b.push(ix[i], ix[i + 1], ix[i + 2]); }
+  for (const b of bins.values()) { const q = new THREE.BufferGeometry(); for (const n in geo.attributes) q.setAttribute(n, geo.attributes[n]); q.setIndex(new (p.count > 65535 ? THREE.Uint32BufferAttribute : THREE.Uint16BufferAttribute)(b, 1)); const box = new THREE.Box3(); for (const i of b) box.expandByPoint(v.fromBufferAttribute(p, i)); q.boundingBox = box; q.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); g.add(new THREE.Mesh(q, mat)); }
+  return g;
+}
 export class Build {
   constructor() { this.P = []; this.N = []; this.C = []; this.T = []; this.U = []; this.I = []; this.occ = 1; this.mat = new M4(); this.stack = []; }
   push(m) { this.stack.push(this.mat); this.mat = this.mat.clone().multiply(m); return this; } pop() { this.mat = this.stack.pop(); }

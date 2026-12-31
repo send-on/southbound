@@ -31,7 +31,7 @@ npm run build    # production build in dist/
 npm run bake     # regenerate public/world.pack (about 20 seconds)
 ```
 
-Add `?q=low`, `medium`, `high` or `ultra` to the address to force a picture quality.
+Picture quality is Performance, Balanced, High or Ultra (`?q=performance` and so on forces one). `src/gfx/settings.js` holds every preset, the live switches and the governor that eases the picture when frames run slow. `?safe=1` to `4` forces the simpler drawing paths used when a device shows a black picture.
 
 ## How it is made
 

@@ -1,6 +1,6 @@
 // Everything between the outer walls that used to be a painted window: atrium, casino, nightclub, restaurant, galley, cabins, spa, expedition base.
 // Each piece of furniture is modelled and made solid in the same breath, so what you see is what you bump into and hide behind.
-import * as THREE from 'three'; import { Build, S } from '../world/build.js'; import { World, MOVE, SHOT, TOP, inPoly, bounds } from './world.js';
+import * as THREE from 'three'; import { Build, S, blocks } from '../world/build.js'; import { World, MOVE, SHOT, TOP, inPoly, bounds } from './world.js';
 import { FLOOR, LEVELS, HOLES, STAIRS, CABINS, VOID, fineWall, doorAt, deckEdge, loungeWall, loungeOpen, bridgeFront, deckHalf, hullAt, foot } from '../world/plan.js'; import { railRuns, WALK } from '../world/ship.js'; import { sheer } from '../world/form.js';
 const M4 = THREE.Matrix4, TAU = Math.PI * 2, RAIL = MOVE, { A, B: BB, C: CC, D: DD } = FLOOR, BOW = 7.77, SEA = 1.32, ROOF = 19.34;
 export const AREAS = [ // name, floor, x0, x1, z0, z1, indoors
@@ -121,8 +121,8 @@ export function fitInside(ship) {
     [6.9, DD, 4.4, 2], [13.6, DD, -1.6, 1], [22.6, DD, 3.6, 2], [24.4, DD, -1.2, 3], [-3, DD, 4.2, 1], [-9.4, DD, -4.6, 1], [-12.6, DD, 5.4, 2], [-23.6, DD, 5.4, 1], [-24, DD, -4.4, 2], [-31.4, DD, 0.6, 2], [12.4, ROOF, 5, 3], [2.4, ROOF, -4.6, 2], [26, ROOF, 1, 3],
     [-57.6, A, -7, 1], [-52.6, A, 0.4, 2], [-46.4, A, 4.4, 1], [-43.8, A, -4.8, 1], [-20, A, 9, 1], [-20, A, -9, 1], [9, A, 9, 1], [9, A, -9, 1], [21.6, A, 9, 1], [38, A, 0.6, 1], [43.4, BOW, -3.4, 2], [50, BOW, 2.8, 2], [54, BOW, -2.6, 2], [60, BOW, 1.4, 3], [-64.6, SEA, 1.6, 2], [-61.6, SEA, -3.4, 2], [-38.8, BB, 5, 1], [-32.2, CC, -5, 1], [16, CC, 9, 1], [16, CC, -9, 1], [-22, CC, 9, 1]);
   stands.push([-13, A, -1.6, 0.8, 'stand'], [-9.6, A, -3, -0.8, 'stand'], [-1.4, A, -4.6, 1, 'stand'], [-45.6, A, 0.8, 1.2, 'crew'], [-52, A, 5.4, -1.4, 'stand'], [-57.8, A, 1.6, -1.6, 'lean'], [38.4, A, 3.6, 1.4, 'stand'], [-2.6, BB, 3.1, Math.PI, 'lean'], [-5.6, BB, -3.1, 0, 'lean'], [2.7, CC, 4.4, -1, 'stand'], [28.6, CC, -4.6, 1.6, 'crew'], [29.2, CC, 5, 1.6, 'crew'], [12.4, DD, 0.6, -1.4, 'stand'], [9.5, DD, 1.8, -1.5, 'stand'], [21.8, DD, -0.6, 1.5, 'stand'], [-12.6, DD, 3.4, 2.2, 'stand'], [-7.4, DD, -3.4, -0.6, 'stand'], [-25.6, DD, 7.6, 0, 'lean'], [-14.4, DD, -3.6, 0, 'stand'], [-31.2, DD, -3, -1.5, 'lean'], [48.6, BOW, -3.4, 2.6, 'stand'], [54.6, BOW, 4, 0.4, 'lean'], [59.6, BOW, -1, 1.5, 'lean'], [-62.4, SEA, 0.6, -1.2, 'crew'], [6.6, DD, -1.1, -1.5, 'lean'], [6.7, DD, 1.1, -1.5, 'lean'], [3.7, DD, 0.4, 1.57, 'crew']);
-  const mk = (b, cast) => { const m = new THREE.Mesh(b.done(), ship.mat); m.receiveShadow = true; m.castShadow = cast; ship.group.add(m); return m; }; const parts = { A: mk(lv.A, false), B: mk(lv.B, false), C: mk(lv.C, false), X: mk(lv.X, true) };
+  const mk = (b, cast) => { const m = blocks(b.done(), ship.mat, 16); for (const c of m.children) { c.receiveShadow = true; c.castShadow = cast; } ship.group.add(m); return m; }; const parts = { A: mk(lv.A, false), B: mk(lv.B, false), C: mk(lv.C, false), X: mk(lv.X, true) };
   { const m = new THREE.Mesh(G.done(), ship.gm); m.frustumCulled = false; ship.glass.add(m); parts.G = m; }
-  parts.tris = ['A', 'B', 'C', 'X'].map((k) => parts[k].geometry.index.count / 3);
+  
   return { W, parts, lamps: L, seats, stands, dance, loot };
 }

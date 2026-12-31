@@ -5,6 +5,7 @@ export function propMat() {
       if(id==18.){ float y=vL2.y/.17, e=abs(fract(y)-.5); vec4 w=texture(uSurf,vec3((vL2.x+vL2.z)/1.7+h12(vec2(floor(y),4.)),vL2.y/.6,0.)); diffuseColor.rgb*=(.45+1.05*w.b)*mix(1.,.3,smoothstep(.44,.49,e))*(.8+.4*h12(vec2(floor(y),9.))); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.30,.27),smoothstep(.56,.74,texture2D(uDetail,vL2.xy*.4+vL2.z*.3).b)*.55); gDN=vec3(0.,(w.g-.5)*.3+sign(fract(y)-.5)*smoothstep(.38,.48,e)*.5,0.); gR+=(w.a-.5)*.2; }
       else if(id==9.){ diffuseColor.rgb=vec3(.01); }
       else surf(id,vL2,LN,diffuseColor.rgb,gR,gCC,gDN);
+      weather(vL2,LN,vC.a,vMt.y,id==0.,diffuseColor.rgb,gR,gCC,gDN);
       float wet=vMt.w>15.5&&vMt.w<17.5?smoothstep(.35,.75,texture2D(uDetail,vL2.xz*.55+vL2.y*.3).b)*.6:0.; gR=mix(gR,.16,wet*.7); gCC=max(gCC,wet*.6); diffuseColor.rgb*=1.-wet*.16; gDN*=1.-wet*.5;
       if(id>=5.&&uSnowfall>.02){ float sn=smoothstep(.55,.9,LN.y+texture2D(uDetail,vL2.xz*1.7).b-.5)*uSnowfall; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.88,.92),sn*.8); gR=mix(gR,.85,sn); gCC*=1.-sn; }`,
     rough: 'roughnessFactor=clamp(gR,.05,1.);', normal: 'normal=normalize(normal+normalMatrix2*gDN*smoothstep(60.,16.,length(vWPos-uCam)));', emissive: 'totalEmissiveRadiance+=vC.rgb*vMt.z*(uNight>.5?.5:1.8);', ao: 'reflectedLight.indirectDiffuse*=vC.a;' });

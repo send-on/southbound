@@ -8,6 +8,8 @@ export const U = {
   uViewInv: { value: new THREE.Matrix4() }, uCam: { value: v3() }, uInline: { value: 0 }, uWorld: { value: 8192 }, uCloudOff: { value: new THREE.Vector2() }, uClipY: { value: -1e5 }, uSnowfall: { value: 0 }, uSurf: { value: null },
   // up to four practical lamps near the camera (fire, lanterns, helm, bar), and the thing the player is about to use
   uPt: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -999, 0, 0)) }, uPtC: { value: [0, 1, 2, 3].map(() => v3()) }, uHot: { value: new THREE.Vector4(0, -999, 0, 0) }, uKey: { value: v3() },
+  // the sun's own shadow maps, so haze and dust can tell lit air from shaded air
+  uSunMap: { value: null }, uSunM: { value: [new THREE.Matrix4(), new THREE.Matrix4()] }, uSunK: { value: 0 },
 };
 export const COMMON = /* glsl */`
 precision highp float; precision highp sampler3D;
@@ -32,6 +34,30 @@ float sunVis(vec3 p){ return groundShade(p)*cloudShade(p); }
 const vec3 BR=vec3(5.8,13.5,33.1)*2.1e-6;
 vec3 aerial(vec3 col, vec3 ro, vec3 rd, float dist){ vec3 b=BR*1.35+vec3(1.15e-5)*uFog; vec3 T=exp(-b*dist*exp(-max(ro.y+rd.y*dist*.5,0.)/2600.)); vec3 d=normalize(vec3(rd.x,max(rd.y,.0)*.35+.045,rd.z)); return col*T+skyCol(d)*(1.-T); }
 `;
+/** is this point in the air in direct sun, or behind part of the ship? */
+export const SUNSEEN = /* glsl */`
+uniform highp sampler2DShadow uSunMap; uniform mat4 uSunM[2]; uniform float uSunK;
+float sunSeen(vec3 p){ if(uSunK<.5) return 1.; vec3 s=(uSunM[0]*vec4(p,1.)).xyz; float w=uSunK>1.5?.5:1.; if(s.x>.004&&s.x<w-.004&&s.y>.004&&s.y<.996&&s.z<1.) return textureLod(uSunMap,s,0.);
+  if(w>.9) return 1.; s=(uSunM[1]*vec4(p,1.)).xyz; if(s.x<.504||s.x>.996||s.y<.004||s.y>.996||s.z>=1.) return 1.; return textureLod(uSunMap,s,0.); }
+`;
+/** how mirror-like a surface is, tucked into the unused alpha of solid things: 1 = dull, 0 = polished metal */
+const SHINE = 'float shine(float r,float m){ float g=saturate(1.-r/.52); return g*g*(.36+.64*m); }';
+/** wear: smudges in the polish, grime in sheltered places, rubbed edges, and fine relief for anything that had none */
+export const WEATHER = /* glsl */`
+void weather(vec3 p, vec3 n, float occ, float metal, bool plain, inout vec3 c, inout float r, inout float cc, inout vec3 dn){
+  #ifndef LOW
+  float k=length(fwidth(n))/max(length(fwidth(p)),2e-4);
+  #endif
+  float D=length(vWPos-uCam), nr=smoothstep(26.,5.,D); if(D>90.) return;
+  vec2 u=abs(n.y)>.62?p.xz:abs(n.x)>abs(n.z)?p.zy:p.xy; float a=texture(uVol,p*.19+.31).r, b=texture2D(uDetail,u*.83+p.y*.11).b, s=texture2D(uDetail,u*.31+.4).b;
+  float shiny=1.-smoothstep(.16,.5,r); r+=((a-.5)*.14+(b-.5)*.12*nr)*(1.-.4*shiny); r=mix(r,r+.20*smoothstep(.40,.72,s*.7+b*.3),shiny); cc*=1.-.35*smoothstep(.42,.7,b);
+  float g=smoothstep(.38,.78,a*.62+b*.38)*(.34+.3*(1.-occ))*(n.y>.6?.8:n.y<-.5?.5:1.); g*=mix(.42,1.,smoothstep(.6,.95,occ)); c*=1.-.18*g; c=mix(c,c*vec3(1.02,1.,.95),g*.5); r+=g*.07;
+  if(plain){ vec4 m=texture(uSurf,vec3(u/.31,4.)); dn+=(abs(n.y)>.62?vec3(m.r-.5,0.,m.g-.5):abs(n.x)>abs(n.z)?vec3(0.,m.g-.5,m.r-.5):vec3(m.r-.5,m.g-.5,0.))*.20*nr*(1.-.7*shiny); c*=.95+.10*m.b; }
+  #ifndef LOW
+  float e=smoothstep(9.,30.,k)*smoothstep(.30,.62,b+.1)*smoothstep(9.,3.,D); c=mix(c,mix(c*1.5+.03,vec3(.62,.6,.56),.25),e*.45*(1.-metal*.5)); r=mix(r,.30,e*.4);
+  #endif
+}
+`;
 /** settings that change how materials compile, filled in from the quality tier before anything is built */
 export const TIER = { lampN: 4, coat: true, low: false };
 /** practical lamps, edge light and the gold accent on whatever can be used next */
@@ -50,13 +76,13 @@ export function patch(mat, { vert = '', vertPars = '', fragPars = '', albedo = '
     Object.assign(s.uniforms, U, uniforms);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vWPos; uniform float uTime;\n${vertPars}`)
       .replace('#include <project_vertex>', `${vert}\n#include <project_vertex>\n{ vec4 wp4=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwp4=instanceMatrix*wp4;\n#endif\nvWPos=(modelMatrix*wp4).xyz; }`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWPos;\n${COMMON.replace(/precision[^;]*;/g, '').replace('#define PI 3.14159265', '')}\nfloat gSun=1.;\n${TIER.low ? '#define LOW' : ''}\n${rim ? `#define LAMP_N ${TIER.lampN}\n${LAMPS}${SURF}` : ''}${fragPars}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWPos;\n${COMMON.replace(/precision[^;]*;/g, '').replace('#define PI 3.14159265', '')}\nfloat gSun=1.;\n${TIER.low ? '#define LOW' : ''}\n${rim ? `#define LAMP_N ${TIER.lampN}\n${LAMPS}${SURF}${WEATHER}` : ''}${SHINE}\n${fragPars}`)
       .replace('#include <clipping_planes_fragment>', `if(vWPos.y<uClipY) discard; gSun=sunVis(vWPos);\n#include <clipping_planes_fragment>`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${albedo}`).replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${rough}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${normal}`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${emissive}`)
       .replace('#include <aomap_fragment>', `${ao}\n#include <aomap_fragment>`)
       .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace(/getDirectionalLightInfo\( directionalLight, directLight \);/g, 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color*=gSun;').replace('getSunLightInfo( sunLight, directLight );', 'getSunLightInfo( sunLight, directLight ); directLight.color*=gSun;'))
-      .replace('#include <opaque_fragment>', `#include <opaque_fragment>\nif(uInline>.5){ vec3 q=vWPos-uCam; float L=length(q); gl_FragColor.rgb=aerial(gl_FragColor.rgb,uCam,q/L,L); }`);
+      .replace('#include <opaque_fragment>', `#include <opaque_fragment>\nif(uInline>.5){ vec3 q=vWPos-uCam; float L=length(q); gl_FragColor.rgb=aerial(gl_FragColor.rgb,uCam,q/L,L); }\n#ifdef OPAQUE\nelse gl_FragColor.a=1.-shine(roughnessFactor,metalnessFactor);\n#endif`);
   };
   mat.customProgramCacheKey = () => keyName || 'sb' + (vert + vertPars + fragPars + albedo + normal + rough + emissive + ao).length;
   return mat;
