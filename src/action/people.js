@@ -66,7 +66,7 @@ const STATIC = {
   air: (o, p, t) => { set(o, 17, -0.13, 0.32, -0.12, 0.5); set(o, 21, 0.13, 0.42, 0.18, 0.1); o[6] = 0.12; },
   win: (o, p, t) => { const u = abs(sin(t * 4)); o[0] = -0.03 - (1 - u) * 0.06; set(o, 11, -0.3, 1.86 + u * 0.06, 0.05, 0.3, 1.84 + u * 0.06, 0.05); o[10] = -0.25; o[25] = o[26] = 0.9; },
 };
-const TINTS = { parka: [[1, 1, 1], [0.12, 2.2, 5.5], [1.15, 7.2, 1.2], [0.1, 6.5, 6], [1.05, 4.2, 9], [0.2, 0.9, 1.2]], tux: [[0.1, 1.2, 1.6], [0.14, 1.9, 5.2], [0.42, 1.3, 2.6], [1.05, 10.6, 12.6], [0.16, 3.4, 3.4]], gown: [[1, 1, 1], [0.1, 5.6, 5.2], [0.14, 1.4, 5], [1, 6.6, 2], [0.72, 2.2, 8.4], [0.12, 1.2, 1.6]], guard: [[0.12, 1.5, 2.6]] };
+const TINTS = { parka: [[0.81, 2.1, 2.6], [0.24, 3.8, 7.3], [0.8, 6.3, 3.1], [0.2, 5.3, 6.6], [0.93, 5.2, 2.6], [0.38, 4.4, 6]], tux: [[0.1, 1.2, 1.6], [0.14, 1.9, 5.2], [0.42, 1.3, 2.6], [1.05, 10.6, 12.6], [0.16, 3.4, 3.4]], gown: [[1, 1, 1], [0.1, 5.6, 5.2], [0.14, 1.4, 5], [1, 6.6, 2], [0.72, 2.2, 8.4], [0.12, 1.2, 1.6]], guard: [[0.12, 1.5, 2.6]] };
 
 export class Person {
   constructor(o = {}) { Object.assign(this, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, fit: 'parka', tint: 0, seed: Math.random() * 100, phase: 0, gv: 0, gf: 1, gs: 0, aim: 0, aimTo: 0, ap: 0, guard: 0, guardTo: 0, su: 1, sk: 0, sd: 0.4, rec: 0, rel: 0, wt: null, hurt: 0, hx: 0, hz: 1, down: 0, dt: 0, dx: 0, dz: 1, act: null, aw: 0, alert: false, hide: false, crouch: 0, land: 0, scale: 1, skin: 1 }, o); this.fall = 0; this.fv = 0; this.pose = new Float32Array(N); this.hand = [0, 0, 0]; this.gdir = [0, 0, 1]; this.headAt = [0, 1.65, 0]; }
@@ -79,16 +79,23 @@ export class People {
     const mat = creature('person', { rough: 0.75, rig: { pars, uniforms, vert: 'int rw=int(iA.w+.5); mat4 Bm=bone(bw.x,rw)*bw.z+bone(bw.y,rw)*(1.-bw.z); transformed=(Bm*vec4(position,1.)).xyz; transformedNormal=normalMatrix*(mat3(instanceMatrix)*normalize(mat3(Bm)*normal)); vNormal=normalize(transformedNormal); if(aux.y<.5) vB.y=0.;' } });
     const dm = new THREE.MeshDepthMaterial(); dm.onBeforeCompile = (s) => { Object.assign(s.uniforms, uniforms); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 iA; ${pars}`).replace('#include <begin_vertex>', 'int rw=int(iA.w+.5); mat4 Bm=bone(bw.x,rw)*bw.z+bone(bw.y,rw)*(1.-bw.z); vec3 transformed=(Bm*vec4(position,1.)).xyz;'); }; dm.customProgramCacheKey = () => 'rigdepth';
     this.m = {}; this.group = new THREE.Group(); parent.add(this.group); for (const f of ['parka', 'tux', 'gown', 'guard']) for (const l of ['', '_lo']) { const m = herd(weigh(pack.geo['rig_' + f + l].clone(), f === 'gown', f === 'parka'), mat, MAXP); m.customDepthMaterial = dm; m.count = 0; m.visible = false; this.group.add(m); this.m[f + l] = m; } this.list = []; this.M = new THREE.Matrix4(); this.R = new THREE.Matrix4(); this.S = new THREE.Vector3();
+    // a soft dark spot under every pair of feet, so nobody floats
+    { const g = new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2), mt = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, vertexShader: 'varying vec2 q; varying float k; void main(){ q=position.xz*2.; k=instanceMatrix[1][1]; mat4 m=instanceMatrix; m[1]=vec4(0.,1.,0.,0.); gl_Position=projectionMatrix*modelViewMatrix*m*vec4(position,1.); }', fragmentShader: 'varying vec2 q; varying float k; void main(){ float r=length(q); float a=smoothstep(1.,.05,r); gl_FragColor=vec4(vec3(1.-.62*a*a*k),1.); }' }); this.spots = new THREE.InstancedMesh(g, mt, MAXP + 16); this.spots.frustumCulled = false; this.spots.count = 0; }
   }
+  /** a soft shadow under somebody who isn't a person */
+  spot(x, y, z, w, k) { const s = this.spots; if (s.count >= s.instanceMatrix.count) return; const M = this.M.makeScale(w, k, w * 0.85); M.setPosition(x, y + 0.025, z); s.setMatrixAt(s.count++, M); s.visible = true; s.instanceMatrix.needsUpdate = true; }
   add(p) { this.list.push(p); return p; } drop(p) { const i = this.list.indexOf(p); if (i >= 0) this.list.splice(i, 1); }
   /** eye: camera in the ship's coordinates */
-  update(dt, time, eye) {
-    for (const k in this.m) this.m[k].count = 0; const { B, m } = this; let row = 0, close = 0;
+  update(dt, time, eye, view) {
+    for (const k in this.m) this.m[k].count = 0; const { B, m } = this; let row = 0, close = 0, sp = 0; const spot = (p) => { const M = this.M.makeScale(0.78, p.down ? 0.3 : 0.9, 0.62); M.setPosition(p.x, p.y + 0.025, p.z); this.spots.setMatrixAt(sp++, M); }, roof = view?.inside;
     for (const p of this.list) {
-      this.advance(p, dt); if (p.hide || row >= MAXP) continue; const d = hypot(p.x - eye.x, p.y + 1 - eye.y, p.z - eye.z); if (d > 170) continue; this.solve(p, time); B.set(p.bones, row * NB * 12);
+      this.advance(p, dt); if (p.hide || row >= MAXP) continue; const d = hypot(p.x - eye.x, p.y + 1 - eye.y, p.z - eye.z); if (d > 170) continue;
+      // nobody pays for people who cannot be seen: behind the camera, or indoors on another deck
+      if (view && !p.me && d > 4) { const f = (p.x - eye.x) * view.x + (p.y + 0.9 - eye.y) * view.y + (p.z - eye.z) * view.z, side = sqrt(max(0, d * d - f * f)); if (f < -7 || side > max(0, f) * view.k + (d < 12 ? 5 : 1.6)) { p.mat = null; continue; } const up = abs(p.y + 1.6 - eye.y); if (up > 2.5 && !(eye.x > -11 && eye.x < 5 && abs(eye.z) < 9) && (roof || p.roofed)) { p.mat = null; continue; } }
+      if (d < 40 && p.ground !== false && !p.swim && !p.drop && sp < MAXP) spot(p); this.solve(p, time); B.set(p.bones, row * NB * 12);
       const hi = p.me ? d < 14 : d < (this.lite ? 5 : 11) && (!this.lite || close++ < 3), I = m[p.fit + (hi ? '' : '_lo')], i = I.count++, M = this.M.makeRotationY(p.yaw + PI / 2); if (p.fall > 0.001) { const a = p.fall, R = this.R.makeRotationAxis(this.S.set(p.dz, 0, -p.dx).normalize(), a); M.premultiply(R); } M.setPosition(p.x, p.y + p.lie, p.z); if (p.scale !== 1) M.scale(this.S.setScalar(p.scale)); I.setMatrixAt(i, M); p.mat = (p.mat || new THREE.Matrix4()).copy(M); I.A.setXYZW(i, p.seed, 0, 0, row); const t = TINTS[p.fit][p.tint % TINTS[p.fit].length]; I.T.setXYZ(i, t[0], t[1], t[2]); row++;
     }
-    for (const k in m) { const I = m[k]; I.visible = I.count > 0; if (I.count) { for (const a of [I.instanceMatrix, I.A, I.T]) { a.clearUpdateRanges(); a.addUpdateRange(0, I.count * a.itemSize); a.needsUpdate = true; } } } this.tx.needsUpdate = true;
+    for (const k in m) { const I = m[k]; I.visible = I.count > 0; if (I.count) { for (const a of [I.instanceMatrix, I.A, I.T]) { a.clearUpdateRanges(); a.addUpdateRange(0, I.count * a.itemSize); a.needsUpdate = true; } } } this.spots.count = sp; this.spots.visible = sp > 0; if (sp) this.spots.instanceMatrix.needsUpdate = true; this.tx.needsUpdate = true;
   }
   /** eases every running motion along */
   advance(p, dt) {

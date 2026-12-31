@@ -4,15 +4,17 @@ A last-one-standing battle royale, and a free-roam cruise, aboard the (fictional
 
 ## Two ways to play
 
-**Battle royale.** Parachute onto the ship with 19 computer-controlled rivals, find weapons, and outlast everyone while a whiteout closes in five stages. A match takes about four minutes.
+**Battle royale.** Parachute onto the ship with 19 computer-controlled rivals, find weapons, and outlast everyone while a whiteout closes in five stages. A match takes about four minutes. Supply crates come down by parachute, gold arrows lead to safety, rope nets get you out of the sea, and rivals start gentle and toughen up as you win.
 
-**Free roam.** Walk every deck, from the casino, nightclub and restaurant to the cabins, spa and marina. Start a fight and guests run, hide or hit back, and security comes after you. The cruise is still there too: take the helm, drive a Zodiac to the penguin beach, do the polar plunge, photograph wildlife.
+**Free roam.** Walk every deck, from the casino, nightclub and restaurant to the cabins, spa and marina. Start a fight and guests run, hide or hit back, and security comes after you. The cruise is still there too: take the helm, drive a Zodiac to the penguin beach, do the polar plunge, photograph wildlife. The purser has odd jobs that pay.
+
+**The other passengers.** Emperor penguins walk the decks in single file, and a polar bear prowls between them. Penguins can't be hurt; they slide off on their bellies. The bear stands up as a warning, and charges if you stay.
 
 ## Controls
 
 | | Keyboard and mouse | Touch |
 |---|---|---|
-| Move, run | W A S D, shift | left stick, push it all the way |
+| Move, run | W A S D, shift | touch anywhere low on the left, push all the way to run |
 | Look | click to lock the pointer, then move | drag |
 | Punch, fire | left click | red button |
 | Aim, block | right click | sight button |
