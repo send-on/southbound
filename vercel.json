@@ -1,12 +1,1 @@
-{
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "vite",
-  "rewrites": [{ "source": "/assets/(.*).js", "destination": "/stale.js" }],
-  "headers": [
-    { "source": "/", "headers": [{ "key": "Cache-Control", "value": "no-store" }] },
-    { "source": "/index.html", "headers": [{ "key": "Cache-Control", "value": "no-store" }] },
-    { "source": "/version.json", "headers": [{ "key": "Cache-Control", "value": "no-store" }] },
-    { "source": "/world.pack", "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }] },
-    { "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }] }
-  ]
-}
+{"framework":null,"buildCommand":"","installCommand":"","outputDirectory":"."}

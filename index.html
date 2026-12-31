@@ -1,32 +1,4 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
-<title>Southbound: last one aboard</title>
-<meta name="description" content="A battle royale on a luxury cruise in Antarctica. Drop onto the Solenne, grab whatever you can fight with, and be the last one aboard.">
-<meta name="theme-color" content="#07131f">
-<meta name="robots" content="noindex">
-<meta property="og:type" content="website">
-<meta property="og:title" content="Southbound: last one aboard">
-<meta property="og:description" content="A battle royale on a luxury cruise in Antarctica. Twenty guests, one lifeboat seat.">
-<meta property="og:url" content="https://southbound.climbing.life/">
-<meta property="og:image" content="https://southbound.climbing.life/share-ship.jpg">
-<meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A cruise ship among the ice peaks of Antarctica">
-<meta name="twitter:card" content="summary_large_image">
-<script>
-/* An old copy saved in the browser must never leave someone stuck. heal() fetches a fresh page and reopens it, at most twice in a row; the second time it also drops saved picture settings. */
-window.heal = function () { var n = 0; try { n = +sessionStorage.getItem('sb.heal') || 0; if (n > 1) return Promise.resolve(false); if (n) ['sb.gfx', 'sb.quality', 'sb.sens'].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) { if (location.search.indexOf('fresh=') > 0) return Promise.resolve(false); }
-  return fetch(location.pathname, { cache: 'reload' }).then(function (r) { if (!r.ok) return false; try { sessionStorage.setItem('sb.heal', n + 1); } catch (e) {} var u = new URL(location.href); u.searchParams.set('fresh', Date.now().toString(36)); location.replace(u); return new Promise(function () {}); }, function () { return false; }); };
-addEventListener('error', function (e) { var t = e.target; if (t && (t.tagName === 'SCRIPT' || (t.tagName === 'LINK' && t.rel === 'stylesheet'))) heal(); }, true);
+<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Layout check</title><style>body{margin:0;background:#333;color:#fff;font:12px sans-serif;display:flex;flex-wrap:wrap;gap:6px}iframe{border:0;display:block}</style><script type="module">
+const q=new URLSearchParams(location.search),s=q.get('s')||'tall',z={tall:[390,844],small:[360,640],wide:[844,390],low:[740,340],desk:[1280,720]}[s],src=q.get('d')||({tall:'tall',small:'tall',wide:'wide',low:'wide',desk:'desk'})[s],D=await(await fetch(`s/${src}.json`)).json();
+for(const k of (q.get('k')||Object.keys(D).join()).split(',')){const f=document.createElement('iframe');f.width=z[0];f.height=z[1];f.title=k;f.srcdoc=`<!doctype html><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/hud.css"><style>@font-face{font-family:Marcellus;src:url(/f/m.woff2)}@font-face{font-family:"Jost Variable";src:url(/f/j.woff2);font-weight:100 900}body{background:#47637c url(/s/${src}-match.png) center/cover}#hud,#panel,#title{animation:none!important}</style>${D[k]}`;document.body.append(f)}
 </script>
-<link rel="icon" href="/icon.svg" type="image/svg+xml">
-<link rel="manifest" href="/manifest.webmanifest">
-</head>
-<body>
-<canvas id="c" tabindex="-1" aria-label="Southbound, a 3D voyage through Antarctica"></canvas>
-<div id="ui"></div>
-<noscript>Southbound needs JavaScript to set sail.</noscript>
-<script type="module" src="/src/main.js"></script>
-</body>
-</html>
